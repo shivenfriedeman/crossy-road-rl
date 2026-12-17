@@ -1,0 +1,4 @@
+#!/bin/bash
+# Opens Lane Hopper in your default browser.
+DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+open "$DIR/index.html"
