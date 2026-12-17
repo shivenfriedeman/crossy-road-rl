@@ -103,7 +103,9 @@
   </div>
 </div>
 
+<script src="game.js"></script>
 <script>
+// Graphics, sound, menus and input. The rules live in game.js.
 (() => {
 if (!window.THREE) {
   const d = document.createElement('div'); d.id = 'nogl';
@@ -130,11 +132,8 @@ try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s) save = Object.ass
 function store() { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} }
 
 // ================= constants =================
-const COLS = 11;
-const XMIN = -13, XMAX = COLS + 13, SPAN = XMAX - XMIN;
+const { Game, COLS, ROWS_BEHIND, ROWS_AHEAD } = LaneHopper;
 const OUT = 9;                   // decorative columns outside the play area
-const HOP_TIME = 0.11;
-const TRAIN_SPEED = 26;
 const CAR_COLORS = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22', '#ecf0f1', '#ff6fa5'];
 const PRIZE_COST = 50;
 const FACE_ANG = { up: 0, down: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };
@@ -379,94 +378,6 @@ function buildHawk() {
   return g;
 }
 
-// ================= world generation (data) =================
-let rows, genRow, plan, pc, lastRiverDir, lastSeg;
-const diff = r => Math.min(1, Math.max(0, r) / 220);
-const WALL = { type: 'grass', trees: new Map(), coins: new Set(), isWall: true };
-for (let c = 0; c < COLS; c++) WALL.trees.set(c, { k: 'tree', h: 2 });
-
-function ensureRows(r) { while (genRow <= r) { rows.set(genRow, makeRow(genRow)); genRow++; } }
-function row(r) { if (r >= genRow) ensureRows(r + 10); return rows.get(r) || WALL; }
-function obst() { return rnd() < 0.18 ? { k: 'rock' } : { k: 'tree', h: ri(0, 2) }; }
-
-function makeRow(r) {
-  if (r < -3) return makeGrass(r, 'wall');
-  if (r <= 4) return makeGrass(r, 'start');
-  if (!plan.length) planSegment(r);
-  const p = plan.shift();
-  if (p.type === 'road') return makeRoad(r);
-  if (p.type === 'river') return makeRiver(r, p.mode);
-  if (p.type === 'rail') return makeRail(r);
-  return makeGrass(r, 'normal');
-}
-function planSegment(r) {
-  const d = diff(r);
-  const a = 0.42, b = a + 0.24 + 0.06 * d, c = b + 0.13 + 0.05 * d;
-  let type;
-  for (let i = 0; i < 3; i++) { const x = rnd(); type = x < a ? 'road' : x < b ? 'river' : x < c ? 'rail' : 'grass'; if (type !== lastSeg) break; }
-  lastSeg = type;
-  if (type === 'grass') { for (let i = ri(1, 3); i > 0; i--) plan.push({ type: 'grass' }); return; }
-  if (type === 'road') for (let i = ri(1, 2 + Math.round(3 * d)); i > 0; i--) plan.push({ type: 'road' });
-  if (type === 'rail') for (let i = ri(1, 2); i > 0; i--) plan.push({ type: 'rail' });
-  if (type === 'river') {
-    const n = ri(1, 2 + Math.round(2 * d)); let prev = null;
-    for (let i = 0; i < n; i++) {
-      let mode = 'logs';
-      if (prev !== 'pads' && rnd() < (i === 0 ? 0.2 : 0.35)) mode = 'pads';
-      plan.push({ type: 'river', mode }); prev = mode;
-    }
-  }
-  if (rnd() < 0.8) for (let i = ri(1, 2); i > 0; i--) plan.push({ type: 'grass' });
-}
-function makeGrass(r, kind) {
-  const trees = new Map(), coins = new Set();
-  if (kind === 'wall') for (let c = 0; c < COLS; c++) trees.set(c, { k: 'tree', h: ri(0, 2) });
-  else if (kind === 'start') { for (let c = 0; c < COLS; c++) if ((c < 3 || c > 7) && rnd() < 0.3) trees.set(c, obst()); }
-  else {
-    const npc = clamp(pc + ri(-1, 1), 1, COLS - 2), p = 0.16 + 0.12 * diff(r);
-    for (let c = 0; c < COLS; c++) {
-      if (c !== pc && c !== npc && rnd() < p) trees.set(c, obst());
-      else if (rnd() < 0.035) coins.add(c);
-    }
-    pc = npc;
-  }
-  return { type: 'grass', trees, coins };
-}
-function fillMovers(minLen, maxLen, gapMin, gapMax, extra) {
-  const list = [], first = XMIN + rnd() * 4; let x = first;
-  while (true) {
-    const o = extra(), len = o.len || ri(minLen, maxLen);
-    if (x + len + gapMin > first + SPAN) break;
-    o.x = x; o.len = len; list.push(o);
-    x += len + gapMin + rnd() * (gapMax - gapMin);
-  }
-  return list;
-}
-function makeRoad(r) {
-  const d = diff(r), dir = rnd() < 0.5 ? 1 : -1, speed = 1.3 + rnd() * 1.3 + d * 2.4, truckP = 0.22 + 0.15 * d;
-  const cars = fillMovers(1, 1, 2.2 - d * 0.6, 7 - 2.2 * d, () => {
-    const truck = rnd() < truckP, color = pick(CAR_COLORS);
-    return { truck, len: truck ? ri(2, 3) : 1, color, cab: shade(color, 0.3) };
-  });
-  const coins = new Set();
-  for (let c = 0; c < COLS; c++) if (rnd() < 0.025) coins.add(c);
-  return { type: 'road', dir, speed, cars, coins };
-}
-function makeRiver(r, mode) {
-  const d = diff(r);
-  if (mode === 'pads') {
-    const pads = new Set();
-    for (let c = 0; c < COLS; c++) if (rnd() < 0.4) pads.add(c);
-    while (pads.size < 3) pads.add(ri(0, COLS - 1));
-    return { type: 'river', mode, pads, dir: 1 };
-  }
-  const dir = -lastRiverDir; lastRiverDir = dir;
-  const speed = 0.9 + rnd() * 1.1 + d * 1.2;
-  const logs = fillMovers(2, d > 0.6 ? 3 : 4, 1.2, 3.2 + d, () => ({}));
-  return { type: 'river', mode, logs, dir, speed };
-}
-function makeRail() { return { type: 'rail', dir: rnd() < 0.5 ? 1 : -1, train: null, timer: 1.5 + rnd() * 5, warn: false }; }
-
 // ================= world meshes =================
 const GRASS_A = '#8fd16a', GRASS_B = '#84c75f', ROAD = '#555a66', WATER = '#4aa8e6', GRAVEL = '#8f8476';
 const GREENS = [['#4caf50', '#3e9a43'], ['#5cbf4c', '#4aa83e'], ['#47a64d', '#3a8f40']];
@@ -492,28 +403,28 @@ function addRock(M, x) {
   M.add(0.72, 0.34, 0.64, '#a4a9b0', x, 0, 0);
   M.add(0.4, 0.16, 0.36, '#c1c5cb', x + 0.05, 0.34, -0.02);
 }
-function addCoin(g, R, c) {
+function addCoin(V, c) {
   const m = new THREE.Mesh(COIN_GEO, mat('#f7c531', { emissive: '#5a3c00' }));
-  m.position.set(wx(c), rowH(R) + 0.35, 0); m.castShadow = true;
-  g.add(m); R.coinMeshes.set(c, m);
+  m.position.set(wx(c), rowH(V.R) + 0.35, 0); m.castShadow = true;
+  V.group.add(m); V.coinMeshes.set(c, m);
 }
 const HEAD = () => ({ mat: mat('#fff6b0', { basic: true }), cast: false });
 const TAIL = () => ({ mat: mat('#ff4b4b', { basic: true }), cast: false });
 function buildCar(car, dir) {
-  const g = new THREE.Group(), M = new Merger(), L = car.len - 0.14, f = dir;
-  if (!car.truck) {
-    M.add(L, 0.3, 0.66, car.color, 0, 0.12, 0);
+  const g = new THREE.Group(), M = new Merger(), L = car.len - 0.14, f = dir, color = pick(CAR_COLORS);
+  if (car.len < 2) {
+    M.add(L, 0.3, 0.66, color, 0, 0.12, 0);
     M.add(L * 0.56, 0.22, 0.6, '#2c3e55', -f * 0.06, 0.42, 0);
-    M.add(L * 0.6, 0.05, 0.62, car.cab, -f * 0.06, 0.64, 0);
+    M.add(L * 0.6, 0.05, 0.62, shade(color, 0.3), -f * 0.06, 0.64, 0);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.add(0.22, 0.2, 0.08, '#1b1b1b', sx * L * 0.3, 0.02, sz * 0.33);
     for (const sz of [-1, 1]) { box(g, 0.03, 0.07, 0.12, '', f * L / 2, 0.28, sz * 0.2, HEAD()); box(g, 0.03, 0.07, 0.12, '', -f * L / 2, 0.28, sz * 0.2, TAIL()); }
   } else {
     const cx = f * (L / 2 - 0.4), tcx = f * -0.425, TL = L - 0.85;
-    M.add(0.8, 0.5, 0.66, car.color, cx, 0.12, 0);
+    M.add(0.8, 0.5, 0.66, color, cx, 0.12, 0);
     M.add(0.24, 0.18, 0.68, '#2c3e55', cx + f * 0.18, 0.4, 0);
     M.add(0.03, 0.18, 0.5, '#2c3e55', cx + f * 0.4, 0.4, 0);
     M.add(TL, 0.72, 0.72, '#eef1f4', tcx, 0.14, 0);
-    M.add(TL + 0.01, 0.1, 0.73, car.color, tcx, 0.5, 0);
+    M.add(TL + 0.01, 0.1, 0.73, color, tcx, 0.5, 0);
     for (const sz of [-1, 1]) {
       M.add(0.24, 0.22, 0.08, '#1b1b1b', cx, 0.02, sz * 0.33);
       for (const k of [-0.3, 0.3]) M.add(0.24, 0.22, 0.08, '#1b1b1b', tcx + k * TL, 0.02, sz * 0.36);
@@ -546,36 +457,40 @@ function buildTrain(t, dir) {
   return g;
 }
 
+// The meshes for each visible row, by row number. The game's own row data is only ever read.
+const views = new Map();
+const rowType = r => { const R = game.rows.get(r); return R && R.type; };
 function buildRow(r) {
-  const R = row(r);
-  if (R.group || R.isWall) return;
-  const g = new THREE.Group(), M = new Merger(); g.position.z = -r; R.group = g; scene.add(g);
-  R.coinMeshes = new Map();
+  const R = game.rows.get(r);
+  if (views.has(r) || !R) return;
+  const g = new THREE.Group(), M = new Merger(); g.position.z = -r; scene.add(g);
+  const V = { R, group: g, coinMeshes: new Map(), movers: [], lights: null, train: null, trainMesh: null };
+  views.set(r, V);
   if (R.type === 'grass') {
     ground(M, (r & 1) ? GRASS_A : GRASS_B, 0);
     for (let c = -OUT; c < COLS + OUT; c++) {
       if (c < 0 || c >= COLS) addTree(M, wx(c), Math.floor(hash(r, c) * 3), hash(c, r));
-      else if (R.trees.has(c)) { const o = R.trees.get(c); if (o.k === 'rock') addRock(M, wx(c)); else addTree(M, wx(c), o.h, hash(c, r)); }
+      else if (R.trees.has(c)) { if (rnd() < 0.18) addRock(M, wx(c)); else addTree(M, wx(c), ri(0, 2), hash(c, r)); }
       else if (hash(r * 3.1, c) < 0.12) M.add(0.08, 0.06, 0.08, hash(c, r) < 0.5 ? '#f7f3a1' : '#ffffff', wx(c) + hash(c, r * 2) * 0.6 - 0.3, 0, hash(r, c * 5) * 0.6 - 0.3);
     }
-    for (const c of R.coins) addCoin(g, R, c);
+    for (const c of R.coins) addCoin(V, c);
   } else if (R.type === 'road') {
     ground(M, ROAD, -0.06);
-    if (row(r + 1).type === 'road') for (let x = -20; x < 20; x++) M.add(0.5, 0.012, 0.07, '#e9ecef', x + 0.5, -0.06, -0.5);
-    for (const c of R.coins) addCoin(g, R, c);
-    for (const car of R.cars) { car.mesh = buildCar(car, R.dir); g.add(car.mesh); }
+    if (rowType(r + 1) === 'road') for (let x = -20; x < 20; x++) M.add(0.5, 0.012, 0.07, '#e9ecef', x + 0.5, -0.06, -0.5);
+    for (const c of R.coins) addCoin(V, c);
+    for (const car of R.cars) addMover(V, car, buildCar(car, R.dir));
   } else if (R.type === 'river') {
     M.add(COLS, 0.6, 1.001, WATER, 0, -0.82, 0);
     for (const s of [-1, 1]) M.add(28, 0.6, 1.001, shade(WATER, -0.18), s * (COLS / 2 + 14), -0.82, 0);
-    if (row(r + 1).type !== 'river') M.add(60, 0.015, 0.1, '#dff3fd', 0, -0.22, -0.45);
-    if (row(r - 1).type !== 'river') M.add(60, 0.015, 0.08, '#dff3fd', 0, -0.22, 0.46);
+    if (rowType(r + 1) !== 'river') M.add(60, 0.015, 0.1, '#dff3fd', 0, -0.22, -0.45);
+    if (rowType(r - 1) !== 'river') M.add(60, 0.015, 0.08, '#dff3fd', 0, -0.22, 0.46);
     if (R.mode === 'pads') {
       for (const c of R.pads) {
         const m = new THREE.Mesh(PAD_GEO, mat('#43a84f')); m.position.set(wx(c), -0.195, 0); m.rotation.y = hash(c, r) * 6.28;
         m.receiveShadow = true; m.castShadow = true; g.add(m);
         if (hash(r, c) < 0.3) M.add(0.12, 0.08, 0.12, '#f7a8c8', wx(c) + 0.12, -0.17, 0.08);
       }
-    } else for (const l of R.logs) { l.mesh = buildLog(l); g.add(l.mesh); }
+    } else for (const l of R.logs) addMover(V, l, buildLog(l));
   } else if (R.type === 'rail') {
     ground(M, GRAVEL, -0.04);
     for (let x = -20; x < 20; x += 0.5) M.add(0.16, 0.05, 0.82, '#6b4f36', x + 0.25, -0.04, 0);
@@ -583,20 +498,21 @@ function buildRow(r) {
     const px = COLS / 2 + 0.6;
     M.add(0.1, 1.1, 0.1, '#4a4a4a', px, 0, 0.38);
     M.add(0.44, 0.26, 0.14, '#222222', px, 1.06, 0.38);
-    R.lights = [-1, 1].map(s => box(g, 0.13, 0.13, 0.03, '', px + s * 0.1, 1.12, 0.465, { mat: mat('#4a1c1c'), cast: false }));
-    if (R.train) { R.trainMesh = buildTrain(R.train, R.dir); g.add(R.trainMesh); }
+    V.lights = [-1, 1].map(s => box(g, 0.13, 0.13, 0.03, '', px + s * 0.1, 1.12, 0.465, { mat: mat('#4a1c1c'), cast: false }));
   }
   const mm = M.mesh(); if (mm) g.add(mm);
 }
-function destroyRow(R) {
-  if (!R.group) return;
-  scene.remove(R.group); disposeTree(R.group);
-  R.group = null; R.trainMesh = null;
+function addMover(V, o, mesh) { V.group.add(mesh); V.movers.push({ o, mesh }); }
+function destroyRow(r) {
+  const V = views.get(r);
+  scene.remove(V.group); disposeTree(V.group); views.delete(r);
 }
 
 // ================= game state =================
 let state = 'menu';   // menu | play | paused | dying | dead
-let camRow, camX, P, maxRow, started, queued, runCoins, deathT, shake, eagle, particles = [], bellT, deadAt, time = 0;
+const game = new Game({ onEvent });
+let pose;             // how the hopper is drawn: turning, squashing, sinking...
+let camX, deathT, shake, eagle, particles = [], bellT, deadAt, time = 0;
 const playerRoot = new THREE.Group(), playerSpin = new THREE.Group(), playerBody = new THREE.Group();
 playerRoot.add(playerSpin); playerSpin.add(playerBody); scene.add(playerRoot);
 let playerModelId = null;
@@ -624,66 +540,45 @@ function buildTopLine() {
   scene.add(topLine);
 }
 
-function resetGame() {
-  if (rows) for (const R of rows.values()) destroyRow(R);
-  rows = new Map(); genRow = -30; plan = []; pc = 5; lastRiverDir = 1; lastSeg = 'grass';
-  ensureRows(30);
-  P = { x: 5, row: 0, fromX: 5, fromRow: 0, toX: 5, fromH: 0, toH: 0, t: 1, hopping: false, facing: 'up', ang: 0,
-        log: null, logOff: 0, bump: 0, landT: 0, hidden: false, carried: false, deathType: null, sink: 0, fly: null, squash: 1 };
-  camRow = 0; camX = 0; maxRow = 0; started = false; queued = null; runCoins = 0;
-  shake = 0; eagle = null; bellT = 0; hawk.visible = false;
+function resetGame() { game.reset(); resetView(); }
+function resetView() {
+  for (const r of [...views.keys()]) destroyRow(r);
+  pose = { ang: 0, bump: 0, landT: 0, carried: false, sink: 0, fly: null, squash: 1 };
+  camX = 0; shake = 0; eagle = null; bellT = 0; hawk.visible = false;
   for (const p of particles) scene.remove(p.m); particles = [];
   playerRoot.visible = true; playerRoot.rotation.set(0, 0, 0);
   setPlayerModel(); buildTopLine();
 }
 
-const visRow = () => P.hopping ? lerp(P.fromRow, P.row, P.t) : P.row;
-const visX = () => P.hopping ? lerp(P.fromX, P.toX, P.t) : P.x;
-function standH() { const R = row(P.row); return R.type === 'river' ? (P.log ? 0.05 : -0.17) : rowH(R); }
+const rowHeight = r => rowH(game.row(r));
+function standH() { const P = game.player, R = game.row(P.row); return R.type === 'river' ? (P.log ? 0.05 : -0.17) : rowH(R); }
 
-function tryMove(dir) {
-  const v = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] }[dir];
-  P.facing = dir;
-  const base = clamp(Math.round(P.x), 0, COLS - 1), tx = base + v[0], tr = P.row + v[1];
-  if (tx < 0 || tx >= COLS) { P.bump = 1; sfx.bump(); return; }
-  const tRow = row(tr);
-  if (tRow.type === 'grass' && tRow.trees.has(tx)) { P.bump = 1; sfx.bump(); return; }
-  P.fromH = standH(); P.toH = rowH(tRow);
-  P.fromX = P.x; P.fromRow = P.row; P.toX = tx; P.row = tr; P.t = 0; P.hopping = true; P.log = null;
-  started = true; sfx.hop();
-}
-
-function land() {
-  P.hopping = false; P.t = 1; P.x = P.toX; P.landT = 1;
-  const R = row(P.row);
-  if (R.type === 'river') {
-    if (R.mode === 'pads') { if (!R.pads.has(P.x)) return die('drown'); sfx.pad(); }
-    else {
-      const c = P.x + 0.5, lg = R.logs.find(l => c >= l.x - 0.3 && c <= l.x + l.len + 0.3);
-      if (!lg) return die('drown');
-      P.log = lg; P.logOff = clamp(Math.floor(c - lg.x), 0, lg.len - 1); P.x = lg.x + P.logOff;
-    }
+// Sound and effects for things that happen in the game
+function onEvent(type, data) {
+  if (type === 'hop') sfx.hop();
+  else if (type === 'bump') { pose.bump = 1; sfx.bump(); }
+  else if (type === 'land') pose.landT = 1;
+  else if (type === 'pad') sfx.pad();
+  else if (type === 'coin') {
+    save.coins++; store(); sfx.coin();
+    const V = views.get(data.row), m = V && V.coinMeshes.get(data.col);
+    if (m) { V.group.remove(m); V.coinMeshes.delete(data.col); }
+    burst(wx(data.col), 0.5, -data.row, ['#ffd84a', '#fff3a8'], 10, 2.5, 3);
   }
-  if (R.coins && R.coins.has(P.x)) {
-    R.coins.delete(P.x); save.coins++; runCoins++; store(); sfx.coin();
-    const m = R.coinMeshes && R.coinMeshes.get(P.x);
-    if (m) { R.group.remove(m); R.coinMeshes.delete(P.x); }
-    burst(wx(P.x), 0.5, -P.row, ['#ffd84a', '#fff3a8'], 10, 2.5, 3);
-  }
-  if (P.row > maxRow) maxRow = P.row;
-  if (queued) { const q = queued; queued = null; tryMove(q); }
+  else if (type === 'train') { if (state === 'play' && nearCamera(data.row)) sfx.horn(); }
+  else if (type === 'die') onDeath(data.cause);
 }
+const nearCamera = r => r > game.camRow - 5 && r < game.camRow + 12;
 
 const CH_COLORS = { frog: ['#66c95b', '#f1f7e9'], bunny: ['#f6f3ec', '#efb7c6'], fox: ['#f28b3a', '#fbf3e8'], penguin: ['#2f3746', '#f4f6fa'],
   robot: ['#b5c0cc', '#4df0ff'], ghost: ['#f2f3ff', '#c5c8e6'], pig: ['#f6a9b9', '#e98ea3'], cube: ['#8f6af0', '#15151c'] };
-function die(type) {
-  if (state !== 'play') return;
-  state = 'dying'; deathT = 0; P.deathType = type; queued = null;
-  const px = wx(visX()), pz = -visRow(), cols = CH_COLORS[save.current] || ['#ffffff'];
+function onDeath(type) {
+  state = 'dying'; deathT = 0;
+  const px = wx(game.visX()), pz = -game.visRow(), cols = CH_COLORS[save.current] || ['#ffffff'];
   if (type === 'squash') { shake = 0.25; sfx.squash(); burst(px, 0.2, pz, cols, 12, 3, 2.5); }
   if (type === 'train') {
-    shake = 0.45; sfx.squash(); const dir = row(P.row).dir;
-    P.fly = { vx: dir * 14, vy: 7, vz: -1.5, spin: 14 }; burst(px, 0.4, pz, cols.concat(['#ffffff']), 26, 6, 4);
+    shake = 0.45; sfx.squash(); const dir = game.row(game.player.row).dir;
+    pose.fly = { vx: dir * 14, vy: 7, vz: -1.5, spin: 14 }; burst(px, 0.4, pz, cols.concat(['#ffffff']), 26, 6, 4);
   }
   if (type === 'drown' || type === 'drift') {
     sfx.splash(); burst(px, -0.2, pz, ['#ffffff', '#bfe6fb', '#7cc8f2'], 24, 3, 4);
@@ -694,13 +589,13 @@ function die(type) {
 function gameOver() {
   state = 'dead'; deadAt = time;
   let newBest = false;
-  if (maxRow > save.best) { save.best = maxRow; newBest = true; }
+  if (game.maxRow > save.best) { save.best = game.maxRow; newBest = true; }
   store();
   const msgs = { squash: 'Squashed!', train: 'Flattened by a train!', drown: 'Splash!', drift: 'Swept away!', eagle: 'Snatched by the hawk!' };
-  $('goMsg').textContent = msgs[P.deathType] || 'Oops!';
-  $('goScore').textContent = maxRow;
+  $('goMsg').textContent = msgs[game.deathCause] || 'Oops!';
+  $('goScore').textContent = game.maxRow;
   $('goSub').innerHTML = 'BEST ' + save.best + (newBest ? '<span class="newbest">NEW BEST!</span>' : '') +
-    (runCoins ? ' &nbsp;·&nbsp; +' + runCoins + ' coin' + (runCoins > 1 ? 's' : '') : '');
+    (game.coins ? ' &nbsp;·&nbsp; +' + game.coins + ' coin' + (game.coins > 1 ? 's' : '') : '');
   show('over', true);
 }
 
@@ -713,85 +608,56 @@ function burst(x, y, z, colors, n, spd, up) {
 }
 
 // ================= update =================
-function updateRows(dt) {
-  const r0 = Math.floor(camRow) - 7, r1 = Math.ceil(camRow) + 20;
+// Moves every visible row's meshes to match the game
+function syncRows(dt) {
+  const r0 = Math.floor(game.camRow) - ROWS_BEHIND, r1 = Math.ceil(game.camRow) + ROWS_AHEAD;
   let warnVisible = false;
   for (let r = r0; r <= r1; r++) {
     buildRow(r);
-    const R = row(r);
-    if (R.type === 'road' || (R.type === 'river' && R.mode === 'logs')) {
-      const list = R.type === 'road' ? R.cars : R.logs, v = R.dir * R.speed * dt;
-      for (const o of list) {
-        o.x += v;
-        if (R.dir > 0 && o.x > XMAX) o.x -= SPAN; else if (R.dir < 0 && o.x + o.len < XMIN) o.x += SPAN;
-        if (o.mesh) {
-          o.mesh.position.x = o.x + o.len / 2 - COLS / 2;
-          if (R.type === 'river') o.mesh.position.y = Math.sin(time * 2.2 + o.x * 0.7 + r) * 0.012;
-        }
-      }
-    } else if (R.type === 'rail') {
-      if (!R.train) {
-        R.timer -= dt; R.warn = R.timer < 1.4;
-        if (R.timer <= 0) {
-          const len = ri(10, 16);
-          R.train = { x: R.dir > 0 ? XMIN - len : XMAX, len };
-          if (R.group) { R.trainMesh = buildTrain(R.train, R.dir); R.group.add(R.trainMesh); }
-          if (state === 'play' && r > camRow - 5 && r < camRow + 12) sfx.horn();
-        }
-      } else {
-        R.train.x += R.dir * TRAIN_SPEED * dt; R.warn = true;
-        if (R.dir > 0 ? R.train.x > XMAX : R.train.x + R.train.len < XMIN) {
-          R.train = null; R.timer = 2.5 + rnd() * 4.5; R.warn = false;
-          if (R.trainMesh && R.group) { R.group.remove(R.trainMesh); disposeTree(R.trainMesh); } R.trainMesh = null;
-        }
-      }
-      if (R.trainMesh && R.train) R.trainMesh.position.x = R.train.x - COLS / 2;
-      if (R.lights) {
-        const on = R.warn ? Math.floor(time * 6) % 2 : -1;
-        R.lights.forEach((m, i) => { m.material = on === i ? GLOW_RED : mat('#4a1c1c'); });
-      }
-      if (R.warn && r > camRow - 5 && r < camRow + 12) warnVisible = true;
+    const V = views.get(r); if (!V) continue;
+    const R = V.R;
+    for (const { o, mesh } of V.movers) {
+      mesh.position.x = o.x + o.len / 2 - COLS / 2;
+      if (R.type === 'river') mesh.position.y = Math.sin(time * 2.2 + o.x * 0.7 + r) * 0.012;
     }
-    if (R.coinMeshes) for (const [c, m] of R.coinMeshes) { m.rotation.y = time * 3 + c; m.position.y = rowH(R) + 0.38 + Math.sin(time * 4 + c) * 0.05; }
+    if (R.type === 'rail') {
+      if (V.train !== R.train) {
+        if (V.trainMesh) { V.group.remove(V.trainMesh); disposeTree(V.trainMesh); V.trainMesh = null; }
+        if (R.train) { V.trainMesh = buildTrain(R.train, R.dir); V.group.add(V.trainMesh); }
+        V.train = R.train;
+      }
+      if (V.trainMesh) V.trainMesh.position.x = R.train.x - COLS / 2;
+      const on = R.warn ? Math.floor(time * 6) % 2 : -1;
+      V.lights.forEach((m, i) => { m.material = on === i ? GLOW_RED : mat('#4a1c1c'); });
+      if (R.warn && nearCamera(r)) warnVisible = true;
+    }
+    for (const [c, m] of V.coinMeshes) { m.rotation.y = time * 3 + c; m.position.y = rowH(R) + 0.38 + Math.sin(time * 4 + c) * 0.05; }
   }
   if (warnVisible && state === 'play') { bellT -= dt; if (bellT <= 0) { sfx.bell(); bellT = 0.38; } }
-  for (const [k, R] of rows) if (R.group && k < r0 - 3) destroyRow(R);
-  if (rows.size > 400) for (const [k, R] of rows) if (k < camRow - 30) { destroyRow(R); rows.delete(k); }
-}
-
-function checkHazards() {
-  const R = row(P.row), x = visX();
-  if (R.type === 'road') {
-    for (const c of R.cars) if (x + 0.8 > c.x + 0.07 && x + 0.2 < c.x + c.len - 0.07) return die('squash');
-  } else if (R.type === 'rail' && R.train) {
-    const t = R.train; if (x + 0.8 > t.x && x + 0.2 < t.x + t.len) return die('train');
-  } else if (R.type === 'river' && !P.hopping && P.log) {
-    P.x = P.log.x + P.logOff;
-    if (P.x + 0.5 < 0 || P.x + 0.5 > COLS) return die('drift');
-  }
-  if (visRow() < camRow - 4.3) return die('eagle');
+  for (const r of [...views.keys()]) if (r < r0 - 3) destroyRow(r);
 }
 
 function updatePlayerMesh(dt) {
-  if (P.carried) return;
-  let px = wx(visX()), pz = -visRow(), py;
+  if (pose.carried) return;
+  const P = game.player;
+  let px = wx(game.visX()), pz = -game.visRow(), py;
   let sy = 1, sxz = 1;
   if (P.hopping) {
     const k = Math.sin(Math.PI * P.t);
-    py = lerp(P.fromH, P.toH, P.t) + k * 0.42; sy = 1 + 0.14 * k; sxz = 1 - 0.07 * k;
+    py = lerp(rowHeight(P.fromRow), rowHeight(P.row), P.t) + k * 0.42; sy = 1 + 0.14 * k; sxz = 1 - 0.07 * k;
   } else {
     py = standH();
-    if (P.landT > 0) { sy = 1 - 0.22 * P.landT; sxz = 1 + 0.12 * P.landT; P.landT = Math.max(0, P.landT - dt * 9); }
+    if (pose.landT > 0) { sy = 1 - 0.22 * pose.landT; sxz = 1 + 0.12 * pose.landT; pose.landT = Math.max(0, pose.landT - dt * 9); }
     else sy = 1 + 0.025 * Math.sin(time * 3.2);
   }
-  if (P.bump > 0) { const b = Math.sin(P.bump * Math.PI) * 0.12, a = FACE_ANG[P.facing]; px += -Math.sin(a) * b; pz += -Math.cos(a) * b; }
+  if (pose.bump > 0) { const b = Math.sin(pose.bump * Math.PI) * 0.12, a = FACE_ANG[P.facing]; px += -Math.sin(a) * b; pz += -Math.cos(a) * b; }
   if (playerBody.children[0] && playerBody.children[0].userData.float) py += 0.08 + 0.04 * Math.sin(time * 4);
   // death poses
   if (state === 'dying' || state === 'dead') {
-    if (P.deathType === 'squash') { P.squash = Math.max(0.12, P.squash - dt * 9); sy = P.squash; sxz = 1 + (1 - P.squash) * 0.5; py = standH(); }
-    if (P.deathType === 'drown' || P.deathType === 'drift') { P.sink = Math.min(1, P.sink + dt * 2.4); py = -0.17 - P.sink * 0.9; sy = sxz = 1; }
-    if (P.deathType === 'train' && P.fly) {
-      const f = P.fly; f.vy -= 22 * dt;
+    if (game.deathCause === 'squash') { pose.squash = Math.max(0.12, pose.squash - dt * 9); sy = pose.squash; sxz = 1 + (1 - pose.squash) * 0.5; py = standH(); }
+    if (game.deathCause === 'drown' || game.deathCause === 'drift') { pose.sink = Math.min(1, pose.sink + dt * 2.4); py = -0.17 - pose.sink * 0.9; sy = sxz = 1; }
+    if (game.deathCause === 'train' && pose.fly) {
+      const f = pose.fly; f.vy -= 22 * dt;
       playerRoot.position.x += f.vx * dt; playerRoot.position.y += f.vy * dt; playerRoot.position.z += f.vz * dt;
       playerRoot.rotation.z += f.spin * dt; playerRoot.rotation.x += f.spin * 0.6 * dt;
       if (playerRoot.position.y < -3) playerRoot.visible = false;
@@ -800,23 +666,19 @@ function updatePlayerMesh(dt) {
   }
   playerRoot.position.set(px, py, pz);
   // smooth facing
-  let d = FACE_ANG[P.facing] - P.ang; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-  P.ang += d * Math.min(1, dt * 22);
-  playerSpin.rotation.y = P.ang;
+  let d = FACE_ANG[P.facing] - pose.ang; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  pose.ang += d * Math.min(1, dt * 22);
+  playerSpin.rotation.y = pose.ang;
   playerBody.scale.set(sxz, sy, sxz);
 }
 
 function update(dt) {
-  updateRows(dt);
-  if (state === 'play') {
-    if (P.hopping) { P.t += dt / HOP_TIME; if (P.t >= 1) land(); }
-    P.bump = Math.max(0, P.bump - dt * 7);
-    if (state === 'play') checkHazards();
-    if (state === 'play') {
-      const v = visRow();
-      if (v > camRow) camRow += (v - camRow) * Math.min(1, dt * 3.2);
-      if (started) camRow += (0.4 + 0.24 * diff(maxRow)) * dt;
-    }
+  const wasPlaying = state === 'play';   // step() can end the run; the death animation starts on the next frame
+  // Skipped while paused. Once the hopper is dead, this only keeps the traffic moving.
+  if (dt > 0) game.step(dt);
+  syncRows(dt);
+  if (wasPlaying) {
+    pose.bump = Math.max(0, pose.bump - dt * 7);
   } else if (state === 'dying') {
     deathT += dt;
     if (eagle) {
@@ -827,7 +689,7 @@ function update(dt) {
       if (eagle.phase === 0) {
         const k = Math.min(1, eagle.t / 0.5), e = k * k;
         hawk.position.set(eagle.px, lerp(5, 0.55, e), lerp(eagle.pz - 9, eagle.pz, e));
-        if (k >= 1) { eagle.phase = 1; eagle.t = 0; P.carried = true; shake = 0.2; }
+        if (k >= 1) { eagle.phase = 1; eagle.t = 0; pose.carried = true; shake = 0.2; }
       } else {
         const k = Math.min(1, eagle.t / 0.85), e = k * k;
         hawk.position.set(eagle.px, lerp(0.55, 7, e), lerp(eagle.pz, eagle.pz + 12, e));
@@ -846,8 +708,8 @@ function update(dt) {
   particles = particles.filter(p => { if (p.life < p.max) return true; scene.remove(p.m); return false; });
   shake = Math.max(0, shake - dt * 1.2);
   // camera
-  if (state === 'play' || state === 'menu') camX += (clamp(wx(visX()) * 0.45, -2.2, 2.2) - camX) * Math.min(1, dt * 3);
-  const tgt = new THREE.Vector3(camX, 0, -(camRow + 2.6));
+  if (state === 'play' || state === 'menu') camX += (clamp(wx(game.visX()) * 0.45, -2.2, 2.2) - camX) * Math.min(1, dt * 3);
+  const tgt = new THREE.Vector3(camX, 0, -(game.camRow + 2.6));
   camera.position.copy(tgt).add(CAM_OFF);
   if (shake > 0) { camera.position.x += (rnd() - 0.5) * shake; camera.position.y += (rnd() - 0.5) * shake; }
   camera.lookAt(tgt);
@@ -860,15 +722,16 @@ const $ = id => document.getElementById(id);
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 let lastHud = '';
 function updateHud() {
-  const s = maxRow + '|' + save.best + '|' + save.coins + '|' + save.muted;
+  const s = game.maxRow + '|' + save.best + '|' + save.coins + '|' + save.muted;
   if (s === lastHud) return; lastHud = s;
-  $('score').textContent = maxRow;
-  $('top').textContent = 'TOP ' + Math.max(save.best, maxRow);
+  $('score').textContent = game.maxRow;
+  $('top').textContent = 'TOP ' + Math.max(save.best, game.maxRow);
   $('coinNum').textContent = save.coins;
   $('mute').textContent = save.muted ? 'SOUND OFF (M)' : '';
 }
 function startGame() {
   if (state === 'dead') resetGame();
+  game.start();
   state = 'play'; show('menu', false); show('over', false); show('hud', true); cv.focus();
 }
 function togglePause() {
@@ -946,7 +809,7 @@ addEventListener('keydown', e => {
   if (k === 'm' || k === 'M') { save.muted = !save.muted; store(); return; }
   if (charsOpen) { if (k === 'Escape' || k === 'Enter') closeChars(); return; }
   if (state === 'menu') {
-    if (dir || k === ' ' || k === 'Enter') { startGame(); if (dir) tryMove(dir); }
+    if (dir || k === ' ' || k === 'Enter') { startGame(); if (dir) game.move(dir); }
     else if (k === 'c' || k === 'C') openChars();
     return;
   }
@@ -959,7 +822,7 @@ addEventListener('keydown', e => {
   if (state === 'play') {
     if (k === 'p' || k === 'P' || k === 'Escape') return togglePause();
     if (e.repeat || !dir) return;
-    if (P.hopping) queued = dir; else tryMove(dir);
+    game.move(dir);
   }
 });
 let touch0 = null;
@@ -969,14 +832,14 @@ cv.addEventListener('pointerup', e => {
   const dx = e.clientX - touch0.x, dy = e.clientY - touch0.y; touch0 = null;
   let dir = 'up';
   if (Math.hypot(dx, dy) > 30) dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-  if (state === 'menu') { startGame(); tryMove(dir); }
+  if (state === 'menu') { startGame(); game.move(dir); }
   else if (state === 'dead' && time - deadAt > 0.5) startGame();
-  else if (state === 'play') { if (P.hopping) queued = dir; else tryMove(dir); }
+  else if (state === 'play') game.move(dir);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 
 // ================= loop =================
-resetGame();
+resetView();
 let last = performance.now();
 // adaptive quality: drop resolution / shadow detail on slow machines
 let qFrames = 0, qTime = 0, quality = 2;
