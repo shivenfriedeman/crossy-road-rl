@@ -5,8 +5,8 @@ import time
 
 import numpy as np
 import pytest
-from playwright.sync_api import sync_playwright
 
+from env.browser import shared_browser
 from env.seeds import EVAL_SEEDS
 from eval.evaluation import ROOT, verify_human_runs
 
@@ -16,10 +16,7 @@ KEYS = ["ArrowUp"] * 6 + ["ArrowLeft", "ArrowRight", "ArrowDown"]
 
 @pytest.fixture(scope="module")
 def browser():
-    with sync_playwright() as p:
-        b = p.chromium.launch(headless=True)
-        yield b
-        b.close()
+    return shared_browser()
 
 
 def test_recorded_games_replay_exactly(browser):

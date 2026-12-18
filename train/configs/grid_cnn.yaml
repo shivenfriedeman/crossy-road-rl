@@ -1,0 +1,36 @@
+# PPO on the grid observation with a small CNN. Same budget and settings as grid_mlp.yaml except the network.
+name: grid-cnn
+seed: 1
+total_timesteps: 3000000
+human_baseline_run: baselines-20261217-195709-868793d   # the human average the targets come from
+
+env:
+  num_envs: 32
+  ticks_per_step: 12
+  max_steps: 2000
+  reward: {progress: 1.0, death: -1.0, idle: -0.02, idle_after: 10, coin: 0.0}
+
+network:
+  type: cnn
+  channels: [32, 64, 64]
+  features: 256
+  heads: [256]
+
+ppo:
+  n_steps: 128            # per env, so 4,096 steps per update
+  batch_size: 1024
+  n_epochs: 4
+  learning_rate: 3.0e-4
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+
+validation:
+  every_steps: 250000     # validate (and maybe checkpoint) this often
+  deterministic: true     # greedy actions when validating and evaluating
+
+device: mps            # Apple GPU: ~2x faster than CPU for this CNN; repeat runs are bit-identical
+torch_threads: 8

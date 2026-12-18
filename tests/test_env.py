@@ -8,9 +8,9 @@ import gymnasium as gym
 import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
-from playwright.sync_api import sync_playwright
 
 import env  # noqa: F401  registers LaneHopper-v0
+from env.browser import shared_browser
 from env.crossy_env import CrossyEnv
 from env.seeds import EVAL_SEEDS, TRAIN_SEED_LIMIT
 
@@ -21,10 +21,7 @@ ROWS_FWD, MARGIN, COLS = 10, 5, 11   # observation layout, see rl_api.js
 
 @pytest.fixture(scope="module")
 def browser():
-    with sync_playwright() as p:
-        b = p.chromium.launch(headless=True)
-        yield b
-        b.close()
+    return shared_browser()
 
 
 @pytest.fixture

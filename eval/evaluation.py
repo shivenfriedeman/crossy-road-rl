@@ -34,6 +34,35 @@ def run_episodes(env, policy: Policy, seeds) -> list[dict]:
     return episodes
 
 
+def run_episodes_batched(policy, seeds, env_kwargs: dict | None = None, browser=None) -> list[dict]:
+    """One episode per seed, all played at once in one page. policy(obs_batch) -> actions, where
+    obs_batch has one row per seed (rows of finished games are ignored). Same records as run_episodes;
+    an episode depends only on its seed and actions, so batching doesn't change results."""
+    from env.browser import RlPage
+
+    seeds = [int(s) for s in seeds]
+    page = RlPage(len(seeds), **(env_kwargs or {}), browser=browser)
+    try:
+        obs, _ = page.reset(seeds)
+        alive = np.ones(len(seeds), dtype=bool)
+        returns = np.zeros(len(seeds))
+        episodes: list[dict | None] = [None] * len(seeds)
+        while alive.any():
+            actions = np.asarray(policy(obs)).reshape(-1)
+            out = page.step([int(a) if alive[i] else None for i, a in enumerate(actions)])
+            obs = out["obs"]
+            returns += np.where(alive, out["reward"], 0)
+            for i in np.flatnonzero(alive & (out["terminated"] | out["truncated"])):
+                info = out["info"][i]
+                episodes[i] = {"seed": seeds[i], "score": info["score"], "death_cause": info["death_cause"],
+                               "steps": info["steps"], "coins": info["coins"], "return": round(float(returns[i]), 6),
+                               "hit_cap": bool(out["truncated"][i])}
+                alive[i] = False
+        return episodes
+    finally:
+        page.close()
+
+
 def summarize(episodes: list[dict]) -> dict:
     """Score statistics. std is the sample standard deviation (ddof=1)."""
     scores = np.array([e["score"] for e in episodes], dtype=float)

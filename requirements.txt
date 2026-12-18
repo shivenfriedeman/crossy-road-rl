@@ -3,3 +3,7 @@ gymnasium==1.4.0
 numpy==2.5.5
 playwright==1.66.0
 pytest==9.2.0
+pyyaml==6.0.5
+stable-baselines3==2.9.2
+tensorboard==2.22.0
+torch==2.16.0

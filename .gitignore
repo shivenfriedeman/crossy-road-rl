@@ -26,3 +26,5 @@ results/**
 
 # Browser profile used by eval/record_human.py
 .playwright-profile/
+# Smoke runs only catch bugs before a real run; their summaries aren't results
+results/*-smoke-*/

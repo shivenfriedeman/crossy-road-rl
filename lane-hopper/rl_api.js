@@ -5,7 +5,14 @@
 //   rlEnv.reset(seed)         // -> obs. Env 0 only; obs is a flat array of bytes (0-255)
 //   rlEnv.step(action)        // -> { obs, reward, terminated, truncated, done, info }. Env 0 only
 //   rlEnv.resetBatch(seeds)   // -> { obs: base64 bytes of every env's obs, info: [...] }
-//   rlEnv.stepBatch(actions)  // -> { obs: base64, reward: [], terminated: [], truncated: [], info: [] }
+//   rlEnv.stepBatch(actions, resetSeeds?)
+//                             // -> { obs: base64, reward: [], terminated: [], truncated: [], info: [],
+//                             //      terminal_obs: { i: base64 } }
+//
+// In the batch calls a null seed or action leaves that env untouched (its info comes back null).
+// With resetSeeds, an env whose episode ends is reset at once with resetSeeds[i]: obs then holds the
+// new episode's first observation, terminal_obs[i] the last one of the old episode, and
+// info[i].reset_info the new episode's info.
 //
 // Actions: 0 = no-op, 1 = forward, 2 = back, 3 = left, 4 = right.
 // One step applies the action, then runs ticksPerStep ticks of dt seconds (default 12 x 1/60 s = 0.2 s,
@@ -181,16 +188,29 @@ class RlApi {
   // many envs in one call; observations come back as one base64 byte string
   resetBatch(seeds) {
     this.checkCount(seeds, 'seeds');
-    const info = seeds.map((s, i) => this.envs[i].reset(s));
-    seeds.forEach((_, i) => this.encode(i));
+    const info = seeds.map((s, i) => {
+      if (s === null || s === undefined) return null;
+      const inf = this.envs[i].reset(s); this.encode(i); return inf;
+    });
     return { obs: toBase64(this.obs), info };
   }
-  stepBatch(actions) {
+  stepBatch(actions, resetSeeds = null) {
     this.checkCount(actions, 'actions');
-    const res = actions.map((a, i) => this.envs[i].step(a));
-    actions.forEach((_, i) => this.encode(i));
-    return { obs: toBase64(this.obs), reward: res.map(r => r.reward), terminated: res.map(r => r.terminated),
-      truncated: res.map(r => r.truncated), info: res.map(r => r.info) };
+    if (resetSeeds !== null) this.checkCount(resetSeeds, 'resetSeeds');
+    const n = this.envs.length, reward = new Array(n).fill(0), terminated = new Array(n).fill(false);
+    const truncated = new Array(n).fill(false), info = new Array(n).fill(null), terminal_obs = {};
+    for (let i = 0; i < n; i++) {
+      if (actions[i] === null || actions[i] === undefined) continue;
+      const r = this.envs[i].step(actions[i]);
+      reward[i] = r.reward; terminated[i] = r.terminated; truncated[i] = r.truncated; info[i] = r.info;
+      const seed = resetSeeds && resetSeeds[i];
+      if ((r.terminated || r.truncated) && seed !== null && seed !== undefined) {
+        terminal_obs[i] = toBase64(this.encode(i));
+        info[i].reset_info = this.envs[i].reset(seed);
+      }
+      this.encode(i);
+    }
+    return { obs: toBase64(this.obs), reward, terminated, truncated, info, terminal_obs };
   }
 
   checkCount(list, name) {
