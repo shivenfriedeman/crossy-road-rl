@@ -9,7 +9,8 @@
 //   game.status           // ready | play | over
 //   game.maxRow           // the score
 //
-// The same seed, moves and dt values always replay the same run.
+// The seed is required: an integer in [0, 2^32). The same seed, moves and dt values
+// always replay the same run. Nothing in here reads the clock or Math's random numbers.
 //
 // onEvent(type, data) is optional and fires synchronously:
 //   hop, bump, land, pad, coin {row, col}, train {row}, die {cause}
@@ -52,8 +53,9 @@ class Game {
     this.reset(seed);
   }
 
-  // Builds a new world. Without a seed it picks a random one, kept in this.seed.
-  reset(seed = Math.floor(Math.random() * 4294967296)) {
+  // Builds a new world from a seed, kept in this.seed.
+  reset(seed) {
+    if (!Number.isInteger(seed) || seed < 0 || seed >= 4294967296) throw new TypeError('seed must be an integer in [0, 2^32), got ' + seed);
     this.seed = seed;
     this.rnd = makeRng(seed);
     this.status = 'ready';

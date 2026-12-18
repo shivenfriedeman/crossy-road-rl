@@ -510,7 +510,12 @@ function destroyRow(r) {
 
 // ================= game state =================
 let state = 'menu';   // menu | play | paused | dying | dead
-const game = new Game({ onEvent });
+// The rules advance in fixed ticks, so a seed plus the tick of each move replays a run exactly.
+// Starting the accumulator half a tick in keeps 60 Hz frame jitter away from the tick boundary.
+const TICK = 1 / 60;
+let tickAcc = TICK / 2;
+const newSeed = () => Math.floor(Math.random() * 4294967296);
+const game = new Game({ seed: newSeed(), onEvent });
 let pose;             // how the hopper is drawn: turning, squashing, sinking...
 let camX, deathT, shake, eagle, particles = [], bellT, deadAt, time = 0;
 const playerRoot = new THREE.Group(), playerSpin = new THREE.Group(), playerBody = new THREE.Group();
@@ -540,7 +545,7 @@ function buildTopLine() {
   scene.add(topLine);
 }
 
-function resetGame() { game.reset(); resetView(); }
+function resetGame() { game.reset(newSeed()); tickAcc = TICK / 2; resetView(); }
 function resetView() {
   for (const r of [...views.keys()]) destroyRow(r);
   pose = { ang: 0, bump: 0, landT: 0, carried: false, sink: 0, fly: null, squash: 1 };
@@ -675,7 +680,7 @@ function updatePlayerMesh(dt) {
 function update(dt) {
   const wasPlaying = state === 'play';   // step() can end the run; the death animation starts on the next frame
   // Skipped while paused. Once the hopper is dead, this only keeps the traffic moving.
-  if (dt > 0) game.step(dt);
+  if (dt > 0) { tickAcc += dt; while (tickAcc >= TICK) { game.step(TICK); tickAcc -= TICK; } }
   syncRows(dt);
   if (wasPlaying) {
     pose.bump = Math.max(0, pose.bump - dt * 7);
