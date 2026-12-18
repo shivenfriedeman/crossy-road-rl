@@ -128,6 +128,7 @@ def main():
     hm = human_mean(cfg["human_baseline_run"])
     targets = {"human_mean": hm, "twice_human_mean": 2 * hm}
 
+    git = git_state()   # recorded now: the code the run trains with, even if commits happen meanwhile
     run_id = new_run_id(f"ppo-{cfg['name']}" + ("-smoke" if args.smoke else ""))
     out = RESULTS / run_id
     out.mkdir(parents=True)
@@ -158,7 +159,7 @@ def main():
 
     summary = {
         "run_id": run_id, "kind": "ppo", "smoke": args.smoke, "created": dt.datetime.now().isoformat(timespec="seconds"),
-        **git_state(), "config_file": str(args.config), "config": cfg,
+        **git, "config_file": str(args.config), "config": cfg,
         "versions": {"torch": torch.__version__, "stable_baselines3": stable_baselines3.__version__},
         "device": cfg["device"],
         "parameters": params,

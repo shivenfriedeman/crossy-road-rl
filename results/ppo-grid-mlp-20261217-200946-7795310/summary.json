@@ -1,0 +1,1211 @@
+{
+  "run_id": "ppo-grid-mlp-20261217-200946-7795310",
+  "kind": "ppo",
+  "smoke": false,
+  "created": "2026-12-17T20:24:40",
+  "git_commit": "7795310593a1776be6ec220e56fa979fa7a4cf8e",
+  "git_dirty": false,
+  "config_file": "train/configs/grid_mlp.yaml",
+  "config": {
+    "name": "grid-mlp",
+    "seed": 1,
+    "total_timesteps": 3000000,
+    "human_baseline_run": "baselines-20261217-195709-868793d",
+    "env": {
+      "num_envs": 32,
+      "ticks_per_step": 12,
+      "max_steps": 2000,
+      "reward": {
+        "progress": 1.0,
+        "death": -1.0,
+        "idle": -0.02,
+        "idle_after": 10,
+        "coin": 0.0
+      }
+    },
+    "network": {
+      "type": "mlp",
+      "hidden": [
+        256,
+        256
+      ]
+    },
+    "ppo": {
+      "n_steps": 128,
+      "batch_size": 1024,
+      "n_epochs": 4,
+      "learning_rate": 0.0003,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_range": 0.2,
+      "ent_coef": 0.01,
+      "vf_coef": 0.5,
+      "max_grad_norm": 0.5
+    },
+    "validation": {
+      "every_steps": 250000,
+      "deterministic": true
+    },
+    "device": "cpu",
+    "torch_threads": 8
+  },
+  "versions": {
+    "torch": "2.16.0",
+    "stable_baselines3": "2.9.2"
+  },
+  "device": "cpu",
+  "parameters": 2230278,
+  "human_baseline": {
+    "run_id": "baselines-20261217-195709-868793d",
+    "mean": 59.53
+  },
+  "training": {
+    "env_steps": 3002368,
+    "wall_s": 888.5,
+    "env_steps_per_sec_overall": 3379.1
+  },
+  "validation": {
+    "seeds": "VALIDATION_SEEDS (100)",
+    "curve": [
+      {
+        "env_steps": 250016,
+        "wall_s": 74.8,
+        "validate_s": 1.0,
+        "mean": 7.94,
+        "std": 4.8779,
+        "median": 7.0,
+        "max": 30,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 52,
+          "drown": 35,
+          "eagle": 12,
+          "train": 1
+        }
+      },
+      {
+        "env_steps": 500000,
+        "wall_s": 151.4,
+        "validate_s": 1.2,
+        "mean": 7.75,
+        "std": 5.0759,
+        "median": 7.0,
+        "max": 30,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 44,
+          "drown": 28,
+          "eagle": 27,
+          "train": 1
+        }
+      },
+      {
+        "env_steps": 750016,
+        "wall_s": 228.3,
+        "validate_s": 1.3,
+        "mean": 9.87,
+        "std": 5.8907,
+        "median": 8.0,
+        "max": 36,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 48,
+          "drown": 31,
+          "eagle": 19,
+          "train": 2
+        }
+      },
+      {
+        "env_steps": 1000000,
+        "wall_s": 302.4,
+        "validate_s": 1.9,
+        "mean": 11.88,
+        "std": 6.3933,
+        "median": 11.0,
+        "max": 35,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "drown": 38,
+          "squash": 34,
+          "eagle": 22,
+          "train": 6
+        }
+      },
+      {
+        "env_steps": 1250016,
+        "wall_s": 374.7,
+        "validate_s": 1.5,
+        "mean": 13.31,
+        "std": 7.4423,
+        "median": 12.0,
+        "max": 40,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 43,
+          "drown": 34,
+          "eagle": 19,
+          "train": 4
+        }
+      },
+      {
+        "env_steps": 1500000,
+        "wall_s": 450.2,
+        "validate_s": 2.3,
+        "mean": 14.54,
+        "std": 8.3647,
+        "median": 13.0,
+        "max": 43,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 35,
+          "drown": 31,
+          "eagle": 25,
+          "train": 9
+        }
+      },
+      {
+        "env_steps": 1750016,
+        "wall_s": 523.4,
+        "validate_s": 1.6,
+        "mean": 14.47,
+        "std": 7.9232,
+        "median": 13.5,
+        "max": 42,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 36,
+          "drown": 33,
+          "eagle": 24,
+          "train": 6,
+          "drift": 1
+        }
+      },
+      {
+        "env_steps": 2000000,
+        "wall_s": 596.7,
+        "validate_s": 2.0,
+        "mean": 15.03,
+        "std": 9.3738,
+        "median": 13.0,
+        "max": 56,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 41,
+          "drown": 32,
+          "eagle": 23,
+          "train": 4
+        }
+      },
+      {
+        "env_steps": 2250016,
+        "wall_s": 669.6,
+        "validate_s": 1.8,
+        "mean": 14.84,
+        "std": 8.0274,
+        "median": 13.5,
+        "max": 40,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 37,
+          "drown": 35,
+          "eagle": 24,
+          "train": 4
+        }
+      },
+      {
+        "env_steps": 2500000,
+        "wall_s": 742.3,
+        "validate_s": 2.1,
+        "mean": 16.45,
+        "std": 10.6376,
+        "median": 14.0,
+        "max": 60,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 36,
+          "drown": 30,
+          "eagle": 28,
+          "train": 5,
+          "drift": 1
+        }
+      },
+      {
+        "env_steps": 2750016,
+        "wall_s": 815.0,
+        "validate_s": 1.9,
+        "mean": 15.31,
+        "std": 8.6535,
+        "median": 13.5,
+        "max": 47,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 39,
+          "eagle": 27,
+          "drown": 26,
+          "train": 5,
+          "drift": 3
+        }
+      },
+      {
+        "env_steps": 3000000,
+        "wall_s": 887.7,
+        "validate_s": 1.7,
+        "mean": 14.61,
+        "std": 7.8301,
+        "median": 12.0,
+        "max": 39,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 37,
+          "drown": 30,
+          "eagle": 27,
+          "train": 6
+        }
+      },
+      {
+        "env_steps": 3002368,
+        "wall_s": 890.4,
+        "validate_s": 1.9,
+        "mean": 14.47,
+        "std": 7.9955,
+        "median": 12.0,
+        "max": 39,
+        "cap_rate": 0.0,
+        "death_causes": {
+          "squash": 38,
+          "eagle": 32,
+          "drown": 29,
+          "train": 1
+        }
+      }
+    ],
+    "best": {
+      "mean": 16.45,
+      "step": 2500000
+    },
+    "targets_reached": {}
+  },
+  "eval": {
+    "seeds": "EVAL_SEEDS (100)",
+    "checkpoint": "best_model (chosen on validation)",
+    "deterministic": true,
+    "summary": {
+      "episodes": 100,
+      "mean": 14.57,
+      "std": 8.552,
+      "median": 12.5,
+      "min": 4,
+      "max": 61,
+      "cap_rate": 0.0,
+      "death_causes": {
+        "squash": 37,
+        "eagle": 31,
+        "drown": 26,
+        "train": 6
+      }
+    },
+    "vs_human_mean": 0.245,
+    "episodes": [
+      {
+        "seed": 2147483648,
+        "score": 19,
+        "death_cause": "drown",
+        "steps": 40,
+        "coins": 1,
+        "return": 17.98,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483649,
+        "score": 6,
+        "death_cause": "eagle",
+        "steps": 68,
+        "coins": 0,
+        "return": 4.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483650,
+        "score": 8,
+        "death_cause": "drown",
+        "steps": 34,
+        "coins": 2,
+        "return": 6.92,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483651,
+        "score": 8,
+        "death_cause": "eagle",
+        "steps": 69,
+        "coins": 0,
+        "return": 6.06,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483652,
+        "score": 7,
+        "death_cause": "eagle",
+        "steps": 64,
+        "coins": 0,
+        "return": 5.06,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483653,
+        "score": 10,
+        "death_cause": "eagle",
+        "steps": 73,
+        "coins": 0,
+        "return": 8.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483654,
+        "score": 8,
+        "death_cause": "drown",
+        "steps": 20,
+        "coins": 1,
+        "return": 7.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483655,
+        "score": 5,
+        "death_cause": "drown",
+        "steps": 13,
+        "coins": 0,
+        "return": 4.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483656,
+        "score": 24,
+        "death_cause": "eagle",
+        "steps": 105,
+        "coins": 0,
+        "return": 22.14,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483657,
+        "score": 9,
+        "death_cause": "squash",
+        "steps": 20,
+        "coins": 0,
+        "return": 8.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483658,
+        "score": 10,
+        "death_cause": "squash",
+        "steps": 22,
+        "coins": 0,
+        "return": 9.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483659,
+        "score": 11,
+        "death_cause": "squash",
+        "steps": 26,
+        "coins": 0,
+        "return": 9.94,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483660,
+        "score": 25,
+        "death_cause": "squash",
+        "steps": 69,
+        "coins": 0,
+        "return": 23.8,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483661,
+        "score": 14,
+        "death_cause": "squash",
+        "steps": 31,
+        "coins": 0,
+        "return": 13.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483662,
+        "score": 20,
+        "death_cause": "drown",
+        "steps": 36,
+        "coins": 1,
+        "return": 19.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483663,
+        "score": 4,
+        "death_cause": "drown",
+        "steps": 5,
+        "coins": 0,
+        "return": 3.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483664,
+        "score": 7,
+        "death_cause": "squash",
+        "steps": 37,
+        "coins": 0,
+        "return": 5.6,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483665,
+        "score": 23,
+        "death_cause": "drown",
+        "steps": 110,
+        "coins": 1,
+        "return": 21.04,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483666,
+        "score": 6,
+        "death_cause": "drown",
+        "steps": 15,
+        "coins": 0,
+        "return": 5.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483667,
+        "score": 10,
+        "death_cause": "squash",
+        "steps": 51,
+        "coins": 1,
+        "return": 8.6,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483668,
+        "score": 21,
+        "death_cause": "train",
+        "steps": 59,
+        "coins": 0,
+        "return": 19.6,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483669,
+        "score": 19,
+        "death_cause": "train",
+        "steps": 21,
+        "coins": 0,
+        "return": 18.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483670,
+        "score": 9,
+        "death_cause": "eagle",
+        "steps": 74,
+        "coins": 0,
+        "return": 7.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483671,
+        "score": 13,
+        "death_cause": "drown",
+        "steps": 71,
+        "coins": 0,
+        "return": 11.52,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483672,
+        "score": 4,
+        "death_cause": "drown",
+        "steps": 18,
+        "coins": 0,
+        "return": 2.92,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483673,
+        "score": 25,
+        "death_cause": "eagle",
+        "steps": 96,
+        "coins": 0,
+        "return": 23.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483674,
+        "score": 13,
+        "death_cause": "drown",
+        "steps": 29,
+        "coins": 1,
+        "return": 12.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483675,
+        "score": 8,
+        "death_cause": "squash",
+        "steps": 21,
+        "coins": 0,
+        "return": 6.92,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483676,
+        "score": 22,
+        "death_cause": "eagle",
+        "steps": 103,
+        "coins": 1,
+        "return": 20.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483677,
+        "score": 16,
+        "death_cause": "eagle",
+        "steps": 80,
+        "coins": 0,
+        "return": 14.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483678,
+        "score": 11,
+        "death_cause": "eagle",
+        "steps": 79,
+        "coins": 0,
+        "return": 9.02,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483679,
+        "score": 22,
+        "death_cause": "squash",
+        "steps": 37,
+        "coins": 0,
+        "return": 21.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483680,
+        "score": 19,
+        "death_cause": "eagle",
+        "steps": 87,
+        "coins": 0,
+        "return": 17.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483681,
+        "score": 24,
+        "death_cause": "squash",
+        "steps": 93,
+        "coins": 0,
+        "return": 22.32,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483682,
+        "score": 24,
+        "death_cause": "squash",
+        "steps": 69,
+        "coins": 1,
+        "return": 22.92,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483683,
+        "score": 7,
+        "death_cause": "train",
+        "steps": 13,
+        "coins": 0,
+        "return": 6.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483684,
+        "score": 4,
+        "death_cause": "squash",
+        "steps": 36,
+        "coins": 0,
+        "return": 2.56,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483685,
+        "score": 27,
+        "death_cause": "drown",
+        "steps": 68,
+        "coins": 1,
+        "return": 25.88,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483686,
+        "score": 34,
+        "death_cause": "drown",
+        "steps": 104,
+        "coins": 2,
+        "return": 32.62,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483687,
+        "score": 11,
+        "death_cause": "eagle",
+        "steps": 67,
+        "coins": 1,
+        "return": 9.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483688,
+        "score": 14,
+        "death_cause": "squash",
+        "steps": 44,
+        "coins": 0,
+        "return": 12.9,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483689,
+        "score": 12,
+        "death_cause": "squash",
+        "steps": 35,
+        "coins": 0,
+        "return": 10.98,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483690,
+        "score": 61,
+        "death_cause": "squash",
+        "steps": 187,
+        "coins": 2,
+        "return": 59.04,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483691,
+        "score": 17,
+        "death_cause": "drown",
+        "steps": 30,
+        "coins": 0,
+        "return": 15.94,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483692,
+        "score": 7,
+        "death_cause": "drown",
+        "steps": 26,
+        "coins": 0,
+        "return": 5.82,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483693,
+        "score": 10,
+        "death_cause": "squash",
+        "steps": 10,
+        "coins": 0,
+        "return": 9.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483694,
+        "score": 15,
+        "death_cause": "train",
+        "steps": 72,
+        "coins": 0,
+        "return": 13.42,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483695,
+        "score": 19,
+        "death_cause": "squash",
+        "steps": 76,
+        "coins": 0,
+        "return": 17.6,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483696,
+        "score": 5,
+        "death_cause": "drown",
+        "steps": 17,
+        "coins": 0,
+        "return": 4.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483697,
+        "score": 17,
+        "death_cause": "drown",
+        "steps": 38,
+        "coins": 0,
+        "return": 16.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483698,
+        "score": 17,
+        "death_cause": "eagle",
+        "steps": 95,
+        "coins": 0,
+        "return": 15.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483699,
+        "score": 25,
+        "death_cause": "squash",
+        "steps": 52,
+        "coins": 0,
+        "return": 24.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483700,
+        "score": 27,
+        "death_cause": "squash",
+        "steps": 70,
+        "coins": 2,
+        "return": 25.8,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483701,
+        "score": 16,
+        "death_cause": "eagle",
+        "steps": 88,
+        "coins": 0,
+        "return": 14.06,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483702,
+        "score": 27,
+        "death_cause": "squash",
+        "steps": 79,
+        "coins": 0,
+        "return": 25.72,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483703,
+        "score": 13,
+        "death_cause": "eagle",
+        "steps": 79,
+        "coins": 0,
+        "return": 11.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483704,
+        "score": 7,
+        "death_cause": "squash",
+        "steps": 26,
+        "coins": 0,
+        "return": 5.96,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483705,
+        "score": 6,
+        "death_cause": "squash",
+        "steps": 29,
+        "coins": 0,
+        "return": 4.78,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483706,
+        "score": 9,
+        "death_cause": "drown",
+        "steps": 39,
+        "coins": 0,
+        "return": 7.86,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483707,
+        "score": 6,
+        "death_cause": "eagle",
+        "steps": 63,
+        "coins": 0,
+        "return": 4.06,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483708,
+        "score": 12,
+        "death_cause": "drown",
+        "steps": 33,
+        "coins": 0,
+        "return": 10.94,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483709,
+        "score": 5,
+        "death_cause": "drown",
+        "steps": 11,
+        "coins": 0,
+        "return": 4.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483710,
+        "score": 18,
+        "death_cause": "eagle",
+        "steps": 91,
+        "coins": 1,
+        "return": 15.94,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483711,
+        "score": 7,
+        "death_cause": "squash",
+        "steps": 13,
+        "coins": 0,
+        "return": 6.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483712,
+        "score": 5,
+        "death_cause": "squash",
+        "steps": 57,
+        "coins": 0,
+        "return": 3.46,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483713,
+        "score": 18,
+        "death_cause": "train",
+        "steps": 69,
+        "coins": 1,
+        "return": 16.52,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483714,
+        "score": 9,
+        "death_cause": "eagle",
+        "steps": 76,
+        "coins": 1,
+        "return": 7.04,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483715,
+        "score": 11,
+        "death_cause": "eagle",
+        "steps": 80,
+        "coins": 0,
+        "return": 9.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483716,
+        "score": 10,
+        "death_cause": "eagle",
+        "steps": 66,
+        "coins": 0,
+        "return": 8.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483717,
+        "score": 7,
+        "death_cause": "squash",
+        "steps": 12,
+        "coins": 0,
+        "return": 6.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483718,
+        "score": 14,
+        "death_cause": "drown",
+        "steps": 38,
+        "coins": 0,
+        "return": 12.94,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483719,
+        "score": 8,
+        "death_cause": "drown",
+        "steps": 9,
+        "coins": 1,
+        "return": 7.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483720,
+        "score": 12,
+        "death_cause": "eagle",
+        "steps": 88,
+        "coins": 1,
+        "return": 10.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483721,
+        "score": 19,
+        "death_cause": "squash",
+        "steps": 43,
+        "coins": 1,
+        "return": 18.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483722,
+        "score": 10,
+        "death_cause": "drown",
+        "steps": 19,
+        "coins": 1,
+        "return": 9.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483723,
+        "score": 12,
+        "death_cause": "drown",
+        "steps": 23,
+        "coins": 0,
+        "return": 11.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483724,
+        "score": 11,
+        "death_cause": "squash",
+        "steps": 56,
+        "coins": 0,
+        "return": 9.6,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483725,
+        "score": 19,
+        "death_cause": "squash",
+        "steps": 42,
+        "coins": 0,
+        "return": 17.96,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483726,
+        "score": 15,
+        "death_cause": "squash",
+        "steps": 53,
+        "coins": 0,
+        "return": 13.8,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483727,
+        "score": 9,
+        "death_cause": "eagle",
+        "steps": 70,
+        "coins": 0,
+        "return": 7.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483728,
+        "score": 17,
+        "death_cause": "squash",
+        "steps": 47,
+        "coins": 0,
+        "return": 15.8,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483729,
+        "score": 10,
+        "death_cause": "squash",
+        "steps": 37,
+        "coins": 0,
+        "return": 8.84,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483730,
+        "score": 9,
+        "death_cause": "eagle",
+        "steps": 88,
+        "coins": 0,
+        "return": 6.98,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483731,
+        "score": 13,
+        "death_cause": "squash",
+        "steps": 29,
+        "coins": 0,
+        "return": 12.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483732,
+        "score": 12,
+        "death_cause": "eagle",
+        "steps": 76,
+        "coins": 0,
+        "return": 10.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483733,
+        "score": 30,
+        "death_cause": "eagle",
+        "steps": 117,
+        "coins": 2,
+        "return": 27.98,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483734,
+        "score": 10,
+        "death_cause": "drown",
+        "steps": 28,
+        "coins": 0,
+        "return": 8.98,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483735,
+        "score": 14,
+        "death_cause": "train",
+        "steps": 25,
+        "coins": 1,
+        "return": 13.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483736,
+        "score": 27,
+        "death_cause": "eagle",
+        "steps": 116,
+        "coins": 1,
+        "return": 25.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483737,
+        "score": 34,
+        "death_cause": "squash",
+        "steps": 71,
+        "coins": 0,
+        "return": 32.94,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483738,
+        "score": 14,
+        "death_cause": "eagle",
+        "steps": 71,
+        "coins": 0,
+        "return": 12.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483739,
+        "score": 17,
+        "death_cause": "eagle",
+        "steps": 77,
+        "coins": 0,
+        "return": 15.1,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483740,
+        "score": 9,
+        "death_cause": "drown",
+        "steps": 21,
+        "coins": 0,
+        "return": 8.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483741,
+        "score": 30,
+        "death_cause": "squash",
+        "steps": 54,
+        "coins": 1,
+        "return": 29.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483742,
+        "score": 15,
+        "death_cause": "squash",
+        "steps": 46,
+        "coins": 1,
+        "return": 13.92,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483743,
+        "score": 9,
+        "death_cause": "eagle",
+        "steps": 80,
+        "coins": 0,
+        "return": 7.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483744,
+        "score": 20,
+        "death_cause": "squash",
+        "steps": 56,
+        "coins": 0,
+        "return": 18.88,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483745,
+        "score": 8,
+        "death_cause": "eagle",
+        "steps": 73,
+        "coins": 0,
+        "return": 6.08,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483746,
+        "score": 14,
+        "death_cause": "eagle",
+        "steps": 89,
+        "coins": 0,
+        "return": 12.0,
+        "hit_cap": false
+      },
+      {
+        "seed": 2147483747,
+        "score": 17,
+        "death_cause": "squash",
+        "steps": 45,
+        "coins": 0,
+        "return": 15.96,
+        "hit_cap": false
+      }
+    ]
+  }
+}
