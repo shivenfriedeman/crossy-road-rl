@@ -87,3 +87,26 @@ def test_configs_differ_only_in_network_and_device():
     for key in ("name", "network", "device"):
         a.pop(key), b.pop(key)
     assert a == b
+
+
+def test_long_cnn_config_changes_only_what_it_says():
+    base, long = (yaml.safe_load((ROOT / "train" / "configs" / f"{n}.yaml").read_text())
+                  for n in ("grid_cnn", "grid_cnn_long"))
+    assert long.pop("schedules") == {"learning_rate": "linear"}
+    changed = {("name",): "grid-cnn-long", ("total_timesteps",): 10_000_000, ("env", "num_envs"): 64,
+               ("ppo", "batch_size"): 2048, ("validation", "every_steps"): 500_000}
+    for path, value in changed.items():
+        *parents, key = path
+        a, b = base, long
+        for p in parents:
+            a, b = a[p], b[p]
+        assert b.pop(key) == value
+        a.pop(key)
+    assert base == long
+
+
+def test_linear_learning_rate_schedule():
+    from train.ppo import ppo_kwargs
+    lr = ppo_kwargs({"ppo": {"learning_rate": 3e-4}, "schedules": {"learning_rate": "linear"}})["learning_rate"]
+    assert lr(1.0) == 3e-4 and lr(0.5) == 1.5e-4 and lr(0.0) == 0
+    assert ppo_kwargs({"ppo": {"learning_rate": 3e-4}})["learning_rate"] == 3e-4

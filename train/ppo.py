@@ -101,6 +101,17 @@ class Monitor(BaseCallback):
               f"  max {s['max']:4}  cap {100 * s['cap_rate']:.0f}%  {s['death_causes']}", flush=True)
 
 
+def ppo_kwargs(cfg):
+    """The config's ppo section, with any schedules (e.g. learning_rate: linear) turned into functions."""
+    kw = dict(cfg["ppo"])
+    for name, kind in cfg.get("schedules", {}).items():
+        if kind != "linear":
+            raise ValueError(f"unknown schedule {kind!r} for {name}")
+        start = kw[name]
+        kw[name] = lambda progress_remaining, start=start: start * progress_remaining   # SB3: 1 -> 0
+    return kw
+
+
 def env_kwargs(cfg):
     e = cfg["env"]
     return {"ticks_per_step": e["ticks_per_step"], "max_steps": e["max_steps"], "reward": e["reward"]}
@@ -136,7 +147,7 @@ def main():
     set_random_seed(cfg["seed"])
 
     env = BrowserVecEnv(cfg["env"]["num_envs"], seed=cfg["seed"], **env_kwargs(cfg))
-    model = PPO("MlpPolicy", env, **cfg["ppo"], policy_kwargs=policy_kwargs(cfg["network"]), seed=cfg["seed"],
+    model = PPO("MlpPolicy", env, **ppo_kwargs(cfg), policy_kwargs=policy_kwargs(cfg["network"]), seed=cfg["seed"],
                 device=cfg["device"], tensorboard_log=str(out / "tb"), verbose=0)
     params = sum(p.numel() for p in model.policy.parameters())
     print(f"run {run_id}: {cfg['network']['type']} policy, {params:,} parameters, "
