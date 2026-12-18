@@ -277,5 +277,5 @@ class Game {
   makeRail() { return { type: 'rail', dir: this.rnd() < 0.5 ? 1 : -1, train: null, timer: 1.5 + this.rnd() * 5, warn: false }; }
 }
 
-return { Game, COLS, ROWS_BEHIND, ROWS_AHEAD };
+return { Game, COLS, ROWS_BEHIND, ROWS_AHEAD, EAGLE_DIST, HOP_TIME };
 });

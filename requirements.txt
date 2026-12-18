@@ -1,1 +1,5 @@
-pytest>=8
+# Pinned so results are reproducible. Python 3.12.
+gymnasium==1.4.0
+numpy==2.5.5
+playwright==1.66.0
+pytest==9.2.0
