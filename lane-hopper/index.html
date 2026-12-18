@@ -514,7 +514,13 @@ let state = 'menu';   // menu | play | paused | dying | dead
 // Starting the accumulator half a tick in keeps 60 Hz frame jitter away from the tick boundary.
 const TICK = 1 / 60;
 let tickAcc = TICK / 2;
-const newSeed = () => Math.floor(Math.random() * 4294967296);
+// Recording mode, only when eval/record_human.py opens this page and sets window.__recordSeeds.
+// Games use those seeds in order, the world waits for the first key so each game starts at tick 0
+// (like the agent's), and every finished game's seed, moves (with their tick) and score go to
+// window.__records for the script to save. Normal play is unchanged.
+const REC = Array.isArray(window.__recordSeeds) ? { list: window.__recordSeeds, i: 0, cur: null } : null;
+if (REC) window.__records = [];
+const newSeed = () => REC && REC.i < REC.list.length ? REC.list[REC.i].seed : Math.floor(Math.random() * 4294967296);
 const game = new Game({ seed: newSeed(), onEvent });
 let pose;             // how the hopper is drawn: turning, squashing, sinking...
 let camX, deathT, shake, eagle, particles = [], bellT, deadAt, time = 0;
@@ -680,7 +686,15 @@ function updatePlayerMesh(dt) {
 function update(dt) {
   const wasPlaying = state === 'play';   // step() can end the run; the death animation starts on the next frame
   // Skipped while paused. Once the hopper is dead, this only keeps the traffic moving.
-  if (dt > 0) { tickAcc += dt; while (tickAcc >= TICK) { game.step(TICK); tickAcc -= TICK; } }
+  const waiting = REC && game.status === 'ready';   // recorded games start at tick 0
+  if (dt > 0 && !waiting) {
+    tickAcc += dt;
+    while (tickAcc >= TICK) {
+      const recording = REC && REC.cur && game.status === 'play';
+      game.step(TICK); tickAcc -= TICK;
+      if (recording) { REC.cur.tick++; if (game.status === 'over') finishRecord(); }
+    }
+  }
   syncRows(dt);
   if (wasPlaying) {
     pose.bump = Math.max(0, pose.bump - dt * 7);
@@ -736,9 +750,36 @@ function updateHud() {
 }
 function startGame() {
   if (state === 'dead') resetGame();
+  if (REC && !REC.cur && REC.i < REC.list.length && game.seed === REC.list[REC.i].seed)
+    REC.cur = { eval_index: REC.list[REC.i].index, seed: game.seed, tick: 0, moves: [], started_at: Date.now() };
   game.start();
   state = 'play'; show('menu', false); show('over', false); show('hud', true); cv.focus();
 }
+// Every move the player makes goes through here, so recording mode can log the tick it happened on.
+function press(dir) {
+  if (REC && REC.cur && game.status === 'play') REC.cur.moves.push([REC.cur.tick, dir]);
+  game.move(dir);
+}
+function finishRecord() {
+  const r = REC.cur; REC.cur = null; REC.i++;
+  window.__records.push({ eval_index: r.eval_index, seed: r.seed, score: game.maxRow, coins: game.coins,
+    death_cause: game.deathCause, ticks: r.tick, moves: r.moves, started_at: r.started_at, ended_at: Date.now() });
+  showRecStatus();
+}
+function showRecStatus() {
+  if (!REC) return;
+  let el = $('recStatus');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'recStatus';
+    el.style.cssText = 'position:fixed;left:12px;bottom:10px;z-index:50;font:700 15px system-ui;color:#fff;' +
+      'background:rgba(200,30,40,.85);padding:6px 12px;border-radius:10px;pointer-events:none';
+    document.body.appendChild(el);
+  }
+  el.textContent = REC.i < REC.list.length
+    ? `REC · eval seed #${REC.list[REC.i].index + 1} · ${REC.list.length - REC.i} left`
+    : 'All eval games recorded · not recording';
+}
+showRecStatus();
 function togglePause() {
   if (state === 'play') { state = 'paused'; show('paused', true); }
   else if (state === 'paused') { state = 'play'; show('paused', false); last = performance.now(); }
@@ -814,7 +855,7 @@ addEventListener('keydown', e => {
   if (k === 'm' || k === 'M') { save.muted = !save.muted; store(); return; }
   if (charsOpen) { if (k === 'Escape' || k === 'Enter') closeChars(); return; }
   if (state === 'menu') {
-    if (dir || k === ' ' || k === 'Enter') { startGame(); if (dir) game.move(dir); }
+    if (dir || k === ' ' || k === 'Enter') { startGame(); if (dir) press(dir); }
     else if (k === 'c' || k === 'C') openChars();
     return;
   }
@@ -827,7 +868,7 @@ addEventListener('keydown', e => {
   if (state === 'play') {
     if (k === 'p' || k === 'P' || k === 'Escape') return togglePause();
     if (e.repeat || !dir) return;
-    game.move(dir);
+    press(dir);
   }
 });
 let touch0 = null;
@@ -837,9 +878,9 @@ cv.addEventListener('pointerup', e => {
   const dx = e.clientX - touch0.x, dy = e.clientY - touch0.y; touch0 = null;
   let dir = 'up';
   if (Math.hypot(dx, dy) > 30) dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-  if (state === 'menu') { startGame(); game.move(dir); }
+  if (state === 'menu') { startGame(); press(dir); }
   else if (state === 'dead' && time - deadAt > 0.5) startGame();
-  else if (state === 'play') game.move(dir);
+  else if (state === 'play') press(dir);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 

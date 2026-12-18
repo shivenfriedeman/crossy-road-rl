@@ -17,3 +17,12 @@ wandb/
 # Secrets and OS files
 .env
 .DS_Store
+
+# Results: only run summaries and my recorded human games are tracked
+results/**
+!results/**/
+!results/**/summary.json
+!results/human/runs.jsonl
+
+# Browser profile used by eval/record_human.py
+.playwright-profile/
