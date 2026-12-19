@@ -28,7 +28,7 @@ training or for choosing a model. My own games were played on the same seeds.
 - No game reached the 2,000-step limit.
 
 Every number comes from `results/<run>/summary.json`, which records the config, git commit and every game's
-score. The intervals are computed from those per-game scores.
+score. The intervals are computed from those per-game scores by `eval/compare.py`.
 
 ### Speed
 
@@ -86,6 +86,12 @@ python eval/baselines.py --episodes 100
 python eval/benchmark.py --envs 1 16 64
 ```
 
+Compare two logged players seed by seed, with a 95% interval:
+
+```bash
+python eval/compare.py --a ppo-grid-cnn-long-20261217-211127-d35ae68 --b baselines-20261217-195709-868793d:human
+```
+
 Or use the environment directly:
 
 ```python
@@ -104,7 +110,7 @@ obs, reward, terminated, truncated, info = e.step(1)  # 1 = forward
 | `lane-hopper/` | The game: rules (`game.js`), 3D version for people (`index.html`), RL interface (`rl_api.js`) |
 | `env/` | Gymnasium environment, parallel games, seed sets |
 | `train/` | PPO training, networks, configs |
-| `eval/` | Evaluation, baselines, recording human games, benchmarks |
+| `eval/` | Evaluation, baselines, comparisons, recording human games, benchmarks |
 | `results/` | One summary per logged run, plus my recorded games |
 | `tests/` | Determinism, environment, workers, configs |
 
