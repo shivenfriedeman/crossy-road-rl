@@ -59,7 +59,8 @@ def timed(step, games: int, seconds: float, repeats: int, warmup: float = 1.0) -
             step()
             calls += 1
         return calls * games / elapsed
-    rate(warmup)
+    if warmup > 0:
+        rate(warmup)
     rates = [rate(seconds) for _ in range(repeats)]
     return {"steps_per_sec": round(statistics.median(rates), 1), "all_repeats": [round(r, 1) for r in rates]}
 

@@ -113,6 +113,15 @@ def test_half_precision_config_changes_only_the_precision():
     assert base == half
 
 
+def test_30m_config_changes_only_the_length_and_precision():
+    long, big = (yaml.safe_load((ROOT / "train" / "configs" / f"{n}.yaml").read_text())
+                 for n in ("grid_cnn_long", "grid_cnn_30m"))
+    assert big.pop("name") == "grid-cnn-30m" and big.pop("total_timesteps") == 30_000_000
+    assert big["network"].pop("half_precision") is True
+    long.pop("name"), long.pop("total_timesteps")
+    assert long == big
+
+
 def test_half_precision_keeps_float32_weights_outputs_and_gradients():
     space = spaces.Box(0.0, 1.0, (13, 15, 21), np.float32)
     torch.manual_seed(0)
