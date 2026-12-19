@@ -1,0 +1,213 @@
+{
+  "run_id": "benchmark-20261219-132354-6d753a4",
+  "kind": "benchmark",
+  "created": "2026-12-19T13:27:39",
+  "git_commit": "6d753a47557259230bf84975f167f1b347d89fc6",
+  "git_dirty": false,
+  "machine": {
+    "cpu": "Apple M5",
+    "cores": 10,
+    "platform": "macOS-26.6-arm64-arm-64bit",
+    "on_ac_power": false,
+    "low_power_mode": false,
+    "load_average_1min": 3.83
+  },
+  "throttled": false,
+  "policy": "random, seed 0",
+  "seconds_per_repeat": 5,
+  "repeats": 3,
+  "game_seconds_per_step": 0.2,
+  "env_only": [
+    {
+      "api": "CrossyEnv",
+      "num_envs": 1,
+      "workers": null,
+      "steps_per_sec": 3573.7,
+      "all_repeats": [
+        3401.3,
+        3581.8,
+        3573.7
+      ],
+      "x_real_time": 714.7
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 1,
+      "workers": 0,
+      "steps_per_sec": 3506.4,
+      "all_repeats": [
+        3484.0,
+        3506.7,
+        3506.4
+      ],
+      "x_real_time": 701.3
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 16,
+      "workers": 0,
+      "steps_per_sec": 14493.8,
+      "all_repeats": [
+        14373.1,
+        14493.8,
+        14622.7
+      ],
+      "x_real_time": 2898.8
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 16,
+      "workers": 2,
+      "steps_per_sec": 19977.3,
+      "all_repeats": [
+        19977.3,
+        18835.1,
+        20039.2
+      ],
+      "x_real_time": 3995.5
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 16,
+      "workers": 4,
+      "steps_per_sec": 21136.9,
+      "all_repeats": [
+        21023.6,
+        21136.9,
+        21402.4
+      ],
+      "x_real_time": 4227.4
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 16,
+      "workers": 6,
+      "steps_per_sec": 17299.6,
+      "all_repeats": [
+        17002.4,
+        17299.6,
+        17390.2
+      ],
+      "x_real_time": 3459.9
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 64,
+      "workers": 0,
+      "steps_per_sec": 16890.4,
+      "all_repeats": [
+        16890.4,
+        16992.2,
+        16856.2
+      ],
+      "x_real_time": 3378.1
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 64,
+      "workers": 2,
+      "steps_per_sec": 26558.1,
+      "all_repeats": [
+        25136.8,
+        26558.1,
+        26582.0
+      ],
+      "x_real_time": 5311.6
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 64,
+      "workers": 4,
+      "steps_per_sec": 41264.2,
+      "all_repeats": [
+        41264.2,
+        39210.0,
+        41274.4
+      ],
+      "x_real_time": 8252.8
+    },
+    {
+      "api": "BrowserVecEnv",
+      "num_envs": 64,
+      "workers": 6,
+      "steps_per_sec": 38439.6,
+      "all_repeats": [
+        38209.7,
+        38439.6,
+        38981.6
+      ],
+      "x_real_time": 7687.9
+    }
+  ],
+  "training": [
+    {
+      "config_file": "train/configs/grid_cnn_long.yaml",
+      "num_envs": 64,
+      "workers": 4,
+      "device": "mps",
+      "iterations": 15,
+      "env_steps": 122880,
+      "steps_per_sec": 4491.2,
+      "minutes_per_3m_steps": 11.13,
+      "seconds_per_iteration": {
+        "env": 0.2653,
+        "policy": 0.2178,
+        "update": 1.2073,
+        "other": 0.1336
+      },
+      "share_of_time": {
+        "env": 0.145,
+        "policy": 0.119,
+        "update": 0.662,
+        "other": 0.073
+      },
+      "note": "No validation games included; a real run also spends time on those."
+    },
+    {
+      "config_file": "train/configs/grid_cnn.yaml",
+      "num_envs": 32,
+      "workers": 4,
+      "device": "mps",
+      "iterations": 15,
+      "env_steps": 61440,
+      "steps_per_sec": 3812.7,
+      "minutes_per_3m_steps": 13.11,
+      "seconds_per_iteration": {
+        "env": 0.1813,
+        "policy": 0.1662,
+        "update": 0.6198,
+        "other": 0.107
+      },
+      "share_of_time": {
+        "env": 0.169,
+        "policy": 0.155,
+        "update": 0.577,
+        "other": 0.1
+      },
+      "note": "No validation games included; a real run also spends time on those."
+    },
+    {
+      "config_file": "train/configs/grid_mlp.yaml",
+      "num_envs": 32,
+      "workers": 4,
+      "device": "cpu",
+      "iterations": 15,
+      "env_steps": 61440,
+      "steps_per_sec": 10042.4,
+      "minutes_per_3m_steps": 4.98,
+      "seconds_per_iteration": {
+        "env": 0.1523,
+        "policy": 0.0759,
+        "update": 0.1714,
+        "other": 0.0082
+      },
+      "share_of_time": {
+        "env": 0.374,
+        "policy": 0.186,
+        "update": 0.42,
+        "other": 0.02
+      },
+      "note": "No validation games included; a real run also spends time on those."
+    }
+  ]
+}
