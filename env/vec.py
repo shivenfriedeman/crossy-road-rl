@@ -1,6 +1,8 @@
-"""BrowserVecEnv: N Lane Hopper games in one headless page, as a Stable-Baselines3 VecEnv.
+"""BrowserVecEnv: N Lane Hopper games as a Stable-Baselines3 VecEnv.
 
-Each step is one page.evaluate call for all N games. Finished games are reset inside that call with
+With workers=0 all N games share one headless page in this process and each step is one page.evaluate
+call. With workers=K they are split over K processes (env/pool.py). The seeds are drawn here either
+way, so the number of workers changes the speed and nothing else. Finished games are reset inside that call with
 a fresh training seed, and the last observation of the finished episode goes in
 info["terminal_observation"], as SB3 expects.
 """
@@ -11,13 +13,17 @@ from gymnasium import spaces
 from stable_baselines3.common.vec_env.base_vec_env import VecEnv
 
 from env.browser import RlPage
+from env.pool import RlPagePool
 from env.seeds import TRAIN_SEED_LIMIT
 
 
 class BrowserVecEnv(VecEnv):
     def __init__(self, num_envs: int, ticks_per_step: int = 12, max_steps: int = 2000,
-                 reward: dict | None = None, seed: int | None = None):
-        self.page = RlPage(num_envs, ticks_per_step, max_steps, reward)
+                 reward: dict | None = None, seed: int | None = None, workers: int = 0):
+        if workers:
+            self.page = RlPagePool(num_envs, workers, ticks_per_step, max_steps, reward)
+        else:
+            self.page = RlPage(num_envs, ticks_per_step, max_steps, reward)
         self.game_config = self.page.config
         self._rng = np.random.default_rng(seed)
         self._actions = None

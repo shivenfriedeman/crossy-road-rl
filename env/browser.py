@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import atexit
 import base64
+import json
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,14 @@ RL_PAGE = Path(__file__).resolve().parent.parent / "lane-hopper" / "rl.html"
 
 # Python names for the reward terms in lane-hopper/rl_api.js
 REWARD_KEYS = {"progress": "progress", "death": "death", "idle": "idle", "idle_after": "idleAfter", "coin": "coin"}
+
+# One call for a whole batch step. Arguments and results cross as strings because Playwright walks nested
+# objects value by value, which cost more than stepping the games. JSON keeps numbers exact.
+STEP_JS = """msg => {
+  const [actions, resetSeeds] = JSON.parse(msg);
+  const { obs, ...rest } = rlEnv.stepBatch(actions, resetSeeds);
+  return obs + '\\n' + JSON.stringify(rest);
+}"""
 
 _playwright = None
 _browser: Browser | None = None
@@ -64,23 +73,26 @@ class RlPage:
         self.obs_shape = tuple(spec["shape"])
         self.num_actions = spec["numActions"]
 
-    def decode(self, b64: str, n: int | None = None) -> np.ndarray:
-        """base64 uint8 observations -> float32 array in [0, 1], shape (n, *obs_shape)."""
+    def decode(self, b64: str, n: int | None = None, out: np.ndarray | None = None) -> np.ndarray:
+        """base64 uint8 observations -> float32 array in [0, 1], shape (n, *obs_shape); into `out` if given."""
         raw = np.frombuffer(base64.b64decode(b64), dtype=np.uint8)
-        return raw.reshape((n or self.num_envs, *self.obs_shape)).astype(np.float32) / np.float32(255)
+        return np.divide(raw.reshape((n or self.num_envs, *self.obs_shape)), np.float32(255), out=out, dtype=np.float32)
 
-    def reset(self, seeds: list[int | None]) -> tuple[np.ndarray, list[dict | None]]:
+    def reset(self, seeds: list[int | None], obs_out: np.ndarray | None = None) -> tuple[np.ndarray, list[dict | None]]:
         out = self._page.evaluate("s => rlEnv.resetBatch(s)", [None if s is None else int(s) for s in seeds])
-        return self.decode(out["obs"]), out["info"]
+        return self.decode(out["obs"], out=obs_out), out["info"]
 
-    def step(self, actions: list[int | None], reset_seeds: list[int | None] | None = None) -> dict:
+    def step(self, actions: list[int | None], reset_seeds: list[int | None] | None = None,
+             obs_out: np.ndarray | None = None) -> dict:
         """Steps every env whose action isn't None. Returns obs (n, ...), reward, terminated, truncated
-        (numpy arrays), info (list), and terminal_obs {env index: obs} for envs that were auto-reset."""
+        (numpy arrays), info (list), and terminal_obs {env index: obs} for envs that were auto-reset.
+        obs_out: write the observations into this array instead of a new one."""
         acts = [None if a is None else int(a) for a in actions]
         seeds = None if reset_seeds is None else [None if s is None else int(s) for s in reset_seeds]
-        out = self._page.evaluate("([a, s]) => rlEnv.stepBatch(a, s)", [acts, seeds])
+        obs, rest = self._page.evaluate(STEP_JS, json.dumps([acts, seeds])).split("\n", 1)
+        out = json.loads(rest)
         return {
-            "obs": self.decode(out["obs"]),
+            "obs": self.decode(obs, out=obs_out),
             "reward": np.asarray(out["reward"], dtype=np.float32),
             "terminated": np.asarray(out["terminated"], dtype=bool),
             "truncated": np.asarray(out["truncated"], dtype=bool),

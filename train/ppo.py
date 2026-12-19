@@ -83,7 +83,7 @@ class Monitor(BaseCallback):
     def validate(self):
         t = time.time()
         eps = run_episodes_batched(greedy(self.model, self.cfg["validation"]["deterministic"]), VALIDATION_SEEDS,
-                                   env_kwargs=env_kwargs(self.cfg), browser=self.training_env.page.browser)
+                                   env_kwargs=env_kwargs(self.cfg))
         s = summarize(eps)
         wall = time.time() - self.t0
         point = {"env_steps": self.num_timesteps, "wall_s": round(wall, 1), "validate_s": round(time.time() - t, 1),
@@ -117,6 +117,16 @@ def env_kwargs(cfg):
     return {"ticks_per_step": e["ticks_per_step"], "max_steps": e["max_steps"], "reward": e["reward"]}
 
 
+def build(cfg, tensorboard_log=None):
+    """The training env and the untrained PPO model a config describes."""
+    torch.set_num_threads(cfg["torch_threads"])
+    set_random_seed(cfg["seed"])
+    env = BrowserVecEnv(cfg["env"]["num_envs"], seed=cfg["seed"], workers=cfg["env"].get("workers", 0), **env_kwargs(cfg))
+    model = PPO("MlpPolicy", env, **ppo_kwargs(cfg), policy_kwargs=policy_kwargs(cfg["network"]), seed=cfg["seed"],
+                device=cfg["device"], tensorboard_log=tensorboard_log, verbose=0)
+    return env, model
+
+
 def merge(a, b):
     out = dict(a)
     for k, v in b.items():
@@ -143,12 +153,7 @@ def main():
     run_id = new_run_id(f"ppo-{cfg['name']}" + ("-smoke" if args.smoke else ""))
     out = RESULTS / run_id
     out.mkdir(parents=True)
-    torch.set_num_threads(cfg["torch_threads"])
-    set_random_seed(cfg["seed"])
-
-    env = BrowserVecEnv(cfg["env"]["num_envs"], seed=cfg["seed"], **env_kwargs(cfg))
-    model = PPO("MlpPolicy", env, **ppo_kwargs(cfg), policy_kwargs=policy_kwargs(cfg["network"]), seed=cfg["seed"],
-                device=cfg["device"], tensorboard_log=str(out / "tb"), verbose=0)
+    env, model = build(cfg, tensorboard_log=str(out / "tb"))
     params = sum(p.numel() for p in model.policy.parameters())
     print(f"run {run_id}: {cfg['network']['type']} policy, {params:,} parameters, "
           f"{cfg['total_timesteps']:,} steps, targets {targets}", flush=True)
@@ -164,7 +169,7 @@ def main():
     # The one look at the evaluation seeds: the checkpoint chosen on validation.
     best = PPO.load(out / "best_model.zip", device=cfg["device"])
     eval_eps = run_episodes_batched(greedy(best, cfg["validation"]["deterministic"]), EVAL_SEEDS,
-                                    env_kwargs=env_kwargs(cfg), browser=env.page.browser)
+                                    env_kwargs=env_kwargs(cfg))
     env.close()
     ev = summarize(eval_eps)
 

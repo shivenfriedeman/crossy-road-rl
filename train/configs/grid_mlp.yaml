@@ -6,6 +6,7 @@ human_baseline_run: baselines-20261217-195709-868793d   # the human average the 
 
 env:
   num_envs: 32
+  workers: 4              # processes the games are split over; changes speed only, never results
   ticks_per_step: 12
   max_steps: 2000
   reward: {progress: 1.0, death: -1.0, idle: -0.02, idle_after: 10, coin: 0.0}
