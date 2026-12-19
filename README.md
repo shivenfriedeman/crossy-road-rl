@@ -22,13 +22,15 @@ training or for choosing a model. My own games were played on the same seeds.
 | Me | – | 59.53 ± 53.12 | 41.5 | 215 | `baselines-20261217-195709-868793d` |
 
 - **The best agent and I are tied.** Compared seed by seed, the 95% bootstrap interval of the difference is
-  −11.8 to +16.3 rows, which includes zero.
-- **Float16 showed no sign of costing score** against float32 (interval −1.6 to +8.4), and isn't evidence of a gain.
+  −11.8 to +16.3 rows, which includes zero (`compare-20261219-150220-22dbbba`).
+- **Float16 showed no sign of costing score** against float32 (interval −1.6 to +8.4), and isn't evidence of a gain
+  (`compare-20261219-150222-22dbbba`).
 - Each PPO row is a single training run, so luck in training isn't measured.
 - No game reached the 2,000-step limit.
 
 Every number comes from `results/<run>/summary.json`, which records the config, git commit and every game's
-score. The intervals are computed from those per-game scores by `eval/compare.py`.
+score. The intervals are computed from those per-game scores by
+`eval/compare.py`.
 
 ### Speed
 

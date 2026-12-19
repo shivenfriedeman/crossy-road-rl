@@ -1,0 +1,63 @@
+{
+  "run_id": "compare-20261219-150222-22dbbba",
+  "kind": "compare",
+  "created": "2026-12-19T15:02:22",
+  "git_commit": "22dbbbac93b11712a4e6f7c641686ee2f4c69bfe",
+  "git_dirty": false,
+  "a_run": "ppo-grid-cnn-half-20261219-133736-fa4af98",
+  "b_run": "ppo-grid-cnn-20261217-202442-7795310",
+  "a": {
+    "episodes": 100,
+    "mean": 33.59,
+    "std": 22.2425,
+    "median": 30.0,
+    "min": 4,
+    "max": 125,
+    "cap_rate": 0.0,
+    "death_causes": {
+      "drown": 39,
+      "squash": 38,
+      "eagle": 18,
+      "train": 5
+    }
+  },
+  "b": {
+    "episodes": 100,
+    "mean": 30.16,
+    "std": 20.014,
+    "median": 25.0,
+    "min": 4,
+    "max": 93,
+    "cap_rate": 0.0,
+    "death_causes": {
+      "drown": 37,
+      "eagle": 31,
+      "squash": 19,
+      "train": 13
+    }
+  },
+  "difference": {
+    "mean": 3.43,
+    "std": 25.4647,
+    "ci95": [
+      -1.55,
+      8.43
+    ],
+    "ci95_includes_zero": true,
+    "ratio_of_means": 1.1137
+  },
+  "games": {
+    "count": 100,
+    "a_higher": 48,
+    "b_higher": 44,
+    "ties": 8,
+    "score_correlation": 0.2772
+  },
+  "method": {
+    "interval": "percentile bootstrap of the mean paired difference",
+    "resamples": 20000,
+    "bootstrap_seed": 0,
+    "covers": "luck in the evaluation games, not luck in training"
+  },
+  "verdict": "The interval includes 0: these games can't tell A and B apart."
+}
