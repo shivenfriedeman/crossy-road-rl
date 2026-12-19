@@ -8,7 +8,8 @@ Env-only numbers use a random policy chosen in advance, so nothing but the env i
 timed --repeats times; the median is the result. --train runs real PPO updates and splits the time
 between the env, choosing actions, and the update. Writes results/<run_id>/summary.json.
 
-Run it plugged in with Low Power Mode off and nothing else busy; the summary records the power state.
+Run it with Low Power Mode off (it roughly halves the speed) and nothing else busy. The summary records
+the power state; say so when citing a run made on battery.
 """
 import argparse
 import datetime as dt
@@ -156,10 +157,12 @@ def main():
     args = ap.parse_args()
 
     git, run_id, host = git_state(), new_run_id("benchmark"), machine()
-    throttled = host["on_ac_power"] is False or bool(host["low_power_mode"])
+    throttled = bool(host["low_power_mode"])
     print(f"run {run_id}  ({host['cpu']}, {host['cores']} cores)")
     if throttled:
-        print("WARNING: on battery or in Low Power Mode, so these numbers are throttled; not for reporting.")
+        print("WARNING: Low Power Mode is on, so these numbers are throttled; not for reporting.")
+    elif host["on_ac_power"] is False:
+        print("Note: running on battery (Low Power Mode off); say so when citing these numbers.")
 
     step_s = step_seconds()
     rows = []
