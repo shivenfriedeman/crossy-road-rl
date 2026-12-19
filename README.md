@@ -118,4 +118,6 @@ Run names end in the git commit they ran from. The history has since been rewrit
 - Learning from pixels instead of the grid
 - A demo video
 
-The 3D version uses [three.js](https://threejs.org) (MIT license).
+## License
+
+[MIT](LICENSE). The 3D version of the game includes [three.js](https://threejs.org), also under the MIT license.
