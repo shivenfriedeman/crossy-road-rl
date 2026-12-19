@@ -1,3 +1,121 @@
 # crossy-road-rl
 
-Reinforcement learning on a Crossy Road-style game.
+A reinforcement learning agent that learns to play **Lane Hopper**, a Crossy Road-style browser game I built
+in JavaScript. The game runs in headless Chromium behind a Gymnasium environment, and PPO agents learn from
+a grid view of the world.
+
+So far, the best agent matches my own average score over the same 100 games.
+
+## Results
+
+Scores are the furthest row reached, over 100 games on fixed evaluation seeds that are never used for
+training or for choosing a model. My own games were played on the same seeds.
+
+| Player | Training steps | Mean ± std | Median | Max | Run |
+|---|---|---|---|---|---|
+| Random | – | 2.19 ± 2.01 | 2 | 9 | `baselines-20261217-195709-868793d` |
+| Always forward | – | 8.55 ± 4.39 | 7 | 24 | `baselines-20261217-195709-868793d` |
+| PPO, MLP | 3M | 14.57 ± 8.55 | 12.5 | 61 | `ppo-grid-mlp-20261217-200946-7795310` |
+| PPO, CNN | 3M | 30.16 ± 20.01 | 25 | 93 | `ppo-grid-cnn-20261217-202442-7795310` |
+| PPO, CNN in float16 | 3M | 33.59 ± 22.24 | 30 | 125 | `ppo-grid-cnn-half-20261219-133736-fa4af98` |
+| **PPO, CNN, longer run** | 10M | **61.92 ± 40.72** | 53 | 190 | `ppo-grid-cnn-long-20261217-211127-d35ae68` |
+| Me | – | 59.53 ± 53.12 | 41.5 | 215 | `baselines-20261217-195709-868793d` |
+
+- **The best agent and I are tied.** Compared seed by seed, the 95% bootstrap interval of the difference is
+  −11.8 to +16.3 rows, which includes zero.
+- **Float16 showed no sign of costing score** against float32 (interval −1.6 to +8.4), and isn't evidence of a gain.
+- Each PPO row is a single training run, so luck in training isn't measured.
+- No game reached the 2,000-step limit.
+
+Every number comes from `results/<run>/summary.json`, which records the config, git commit and every game's
+score. The intervals are computed from those per-game scores.
+
+### Speed
+
+Env steps per second with a random policy, on an Apple M5 laptop running on battery
+(`benchmark-20261219-132354-6d753a4`). One step is 0.2 s of play.
+
+| Parallel games | Worker processes | Steps/s | × real time |
+|---|---|---|---|
+| 1 | none | 3,574 | 715 |
+| 16 | 4 | 21,137 | 4,227 |
+| 64 | 4 | 41,264 | 8,253 |
+
+Training is slower than this because it also runs and updates the network. The float16 CNN trained 3M steps
+in 586 s, validation games included.
+
+## How it works
+
+- **The game is deterministic.** The rules live in one file with no graphics, clock or unseeded randomness. The
+  same seed and actions always replay the same game, and tests check this.
+- **Observation:** a 13-channel grid, 15 rows by 21 columns, around the player. Channels include terrain, cars
+  and trains, logs and lily pads, traffic direction and speed, and how close the eagle is.
+- **Actions:** stay, forward, back, left, right, at 5 decisions a second, about a human pace.
+- **Reward:** +1 for each new furthest row, −1 for dying, and −0.02 per step after 10 steps without progress. Only
+  *new* rows count, so hopping back and forth earns nothing.
+- **Training:** PPO from Stable-Baselines3. Checkpoints are chosen on separate validation seeds, and the chosen one
+  plays the evaluation seeds once.
+- **Parallel games:** games are split over worker processes, each with its own Chromium. The number of workers
+  changes the speed but never the results, which is also tested.
+
+## Run it
+
+You need Python 3.12, [uv](https://docs.astral.sh/uv/) and Node 18 or later.
+
+```bash
+uv venv --python 3.12 .venv && source .venv/bin/activate
+uv pip install -r requirements.txt
+playwright install chromium
+pytest
+```
+
+Play the game yourself by opening `lane-hopper/index.html` in a browser. Move with the arrow keys or WASD.
+
+Train an agent. The CNN configs use Apple's GPU (`device: mps`), so change `device` on other machines.
+
+```bash
+python train/ppo.py --config train/configs/grid_cnn_half.yaml --smoke   # 50k steps, to check the setup
+python train/ppo.py --config train/configs/grid_cnn_half.yaml           # 3M steps
+tensorboard --logdir results
+```
+
+Measure the baselines and the speed:
+
+```bash
+python eval/baselines.py --episodes 100
+python eval/benchmark.py --envs 1 16 64
+```
+
+Or use the environment directly:
+
+```python
+import gymnasium as gym
+import env  # registers LaneHopper-v0
+
+e = gym.make("LaneHopper-v0")
+obs, info = e.reset(seed=123)
+obs, reward, terminated, truncated, info = e.step(1)  # 1 = forward
+```
+
+## Layout
+
+| Folder | Contents |
+|---|---|
+| `lane-hopper/` | The game: rules (`game.js`), 3D version for people (`index.html`), RL interface (`rl_api.js`) |
+| `env/` | Gymnasium environment, parallel games, seed sets |
+| `train/` | PPO training, networks, configs |
+| `eval/` | Evaluation, baselines, recording human games, benchmarks |
+| `results/` | One summary per logged run, plus my recorded games |
+| `tests/` | Determinism, environment, workers, configs |
+
+Run names end in the git commit they ran from. The history has since been rewritten, so
+[COMMIT_MAP.md](COMMIT_MAP.md) matches those hashes to the current ones.
+
+## Next
+
+- A 30M-step run, aiming for twice my average
+- Reward ablations: remove each reward term and measure the effect
+- Learning from pixels instead of the grid
+- A demo video
+
+The 3D version uses [three.js](https://threejs.org) (MIT license).
