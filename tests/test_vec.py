@@ -105,6 +105,28 @@ def test_long_cnn_config_changes_only_what_it_says():
     assert base == long
 
 
+def test_half_precision_config_changes_only_the_precision():
+    base, half = (yaml.safe_load((ROOT / "train" / "configs" / f"{n}.yaml").read_text())
+                  for n in ("grid_cnn", "grid_cnn_half"))
+    assert half.pop("name") == "grid-cnn-half" and half["network"].pop("half_precision") is True
+    base.pop("name")
+    assert base == half
+
+
+def test_half_precision_keeps_float32_weights_outputs_and_gradients():
+    space = spaces.Box(0.0, 1.0, (13, 15, 21), np.float32)
+    torch.manual_seed(0)
+    full = GridCNN(space)
+    half = GridCNN(space, half_precision=True)
+    half.load_state_dict(full.state_dict())
+    obs = torch.rand(8, 13, 15, 21)
+    a, b = full(obs), half(obs)
+    assert b.dtype == torch.float32 and not torch.equal(a, b)          # it really ran in float16
+    assert torch.allclose(a, b, atol=5e-3)
+    b.mean().backward()
+    assert all(p.dtype == p.grad.dtype == torch.float32 for p in half.parameters())
+
+
 def test_linear_learning_rate_schedule():
     from train.ppo import ppo_kwargs
     lr = ppo_kwargs({"ppo": {"learning_rate": 3e-4}, "schedules": {"learning_rate": "linear"}})["learning_rate"]
