@@ -6,6 +6,7 @@ from eval.compare import compare, load_episodes, paired_bootstrap, paired_scores
 
 BASELINES = "baselines-20261217-195709-868793d"
 LONG = "ppo-grid-cnn-long-20261217-211127-d35ae68"
+RUN_30M = "ppo-grid-cnn-30m-20261221-134920-2478545"
 CNN = "ppo-grid-cnn-20261217-202442-7795310"
 HALF = "ppo-grid-cnn-half-20261219-133736-fa4af98"
 
@@ -52,6 +53,8 @@ def test_interval_matches_theory_on_well_behaved_data():
 @pytest.mark.parametrize("a, b, mean, ci", [
     (LONG, f"{BASELINES}:human", 2.4, (-11.8, 16.3)),
     (HALF, CNN, 3.4, (-1.6, 8.4)),
+    (RUN_30M, f"{BASELINES}:human", 72.7, (57.7, 87.1)),
+    (RUN_30M, LONG, 70.3, (56.1, 84.3)),
 ])
 def test_reproduces_the_published_intervals(a, b, mean, ci):
     d = compare(load_episodes(a), load_episodes(b))["difference"]

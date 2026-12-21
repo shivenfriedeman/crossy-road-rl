@@ -1,0 +1,65 @@
+{
+  "run_id": "compare-20261221-150525-2478545",
+  "kind": "compare",
+  "created": "2026-12-21T15:05:25",
+  "git_commit": "24785455825bc94b0cac11006ce91dacba9b13ee",
+  "git_dirty": false,
+  "a_run": "ppo-grid-cnn-30m-20261221-134920-2478545",
+  "b_run": "ppo-grid-cnn-long-20261217-211127-d35ae68",
+  "a": {
+    "episodes": 100,
+    "mean": 132.21,
+    "std": 58.4046,
+    "median": 143.0,
+    "min": 11,
+    "max": 278,
+    "cap_rate": 0.0,
+    "death_causes": {
+      "squash": 56,
+      "drown": 30,
+      "eagle": 7,
+      "train": 6,
+      "drift": 1
+    }
+  },
+  "b": {
+    "episodes": 100,
+    "mean": 61.92,
+    "std": 40.7182,
+    "median": 53.0,
+    "min": 6,
+    "max": 190,
+    "cap_rate": 0.0,
+    "death_causes": {
+      "drown": 45,
+      "squash": 42,
+      "eagle": 8,
+      "train": 4,
+      "drift": 1
+    }
+  },
+  "difference": {
+    "mean": 70.29,
+    "std": 72.7658,
+    "ci95": [
+      56.12,
+      84.28
+    ],
+    "ci95_includes_zero": false,
+    "ratio_of_means": 2.1352
+  },
+  "games": {
+    "count": 100,
+    "a_higher": 83,
+    "b_higher": 17,
+    "ties": 0,
+    "score_correlation": -0.0475
+  },
+  "method": {
+    "interval": "percentile bootstrap of the mean paired difference",
+    "resamples": 20000,
+    "bootstrap_seed": 0,
+    "covers": "luck in the evaluation games, not luck in training"
+  },
+  "verdict": "The interval excludes 0: A scored higher on these seeds."
+}
