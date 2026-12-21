@@ -31,14 +31,21 @@ _playwright = None
 _browser: Browser | None = None
 
 
+def shared_playwright():
+    """The process's one Playwright instance (the sync API allows only one), started on first use and
+    stopped at exit. Use it to launch any other browser, such as a visible one."""
+    global _playwright
+    if _playwright is None:
+        _playwright = sync_playwright().start()
+        atexit.register(_close_shared)
+    return _playwright
+
+
 def shared_browser() -> Browser:
     """The process's headless Chromium, started on first use and closed at exit."""
-    global _playwright, _browser
+    global _browser
     if _browser is None or not _browser.is_connected():
-        if _playwright is None:
-            _playwright = sync_playwright().start()
-            atexit.register(_close_shared)
-        _browser = _playwright.chromium.launch(headless=True)
+        _browser = shared_playwright().chromium.launch(headless=True)
     return _browser
 
 

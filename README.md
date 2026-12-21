@@ -94,6 +94,14 @@ Compare two logged players seed by seed, with a 95% interval:
 python eval/compare.py --a ppo-grid-cnn-long-20261217-211127-d35ae68 --b baselines-20261217-195709-868793d:human
 ```
 
+Watch an agent play, or save its games as videos. The model plays validation seeds, and each game must
+replay exactly, both on the bare rules and in the 3D page, before it is shown:
+
+```bash
+python eval/replay.py --run <run> --death drown --count 10 --watch
+python eval/replay.py --run <run> --seed 1073741825 --video      # results/replays/<run>/seed-1073741825.webm
+```
+
 Or use the environment directly:
 
 ```python
@@ -112,9 +120,9 @@ obs, reward, terminated, truncated, info = e.step(1)  # 1 = forward
 | `lane-hopper/` | The game: rules (`game.js`), 3D version for people (`index.html`), RL interface (`rl_api.js`) |
 | `env/` | Gymnasium environment, parallel games, seed sets |
 | `train/` | PPO training, networks, configs |
-| `eval/` | Evaluation, baselines, comparisons, recording human games, benchmarks |
+| `eval/` | Evaluation, baselines, comparisons, recording human games, replays and videos, benchmarks |
 | `results/` | One summary per logged run, plus my recorded games |
-| `tests/` | Determinism, environment, workers, configs |
+| `tests/` | Determinism, environment, workers, configs, replays |
 
 Run names end in the git commit they ran from. The history has since been rewritten, so
 [COMMIT_MAP.md](COMMIT_MAP.md) matches those hashes to the current ones.

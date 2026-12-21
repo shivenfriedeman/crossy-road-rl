@@ -520,7 +520,16 @@ let tickAcc = TICK / 2;
 // window.__records for the script to save. Normal play is unchanged.
 const REC = Array.isArray(window.__recordSeeds) ? { list: window.__recordSeeds, i: 0, cur: null } : null;
 if (REC) window.__records = [];
-const newSeed = () => REC && REC.i < REC.list.length ? REC.list[REC.i].seed : Math.floor(Math.random() * 4294967296);
+// Replay mode, only when eval/replay.py opens this page and sets window.__replay = { seed, moves, ticks,
+// truncated, label, speed }. It plays one game from its seed, applying each move [tick, dir] just before
+// that tick, exactly as eval/replay_human.js does on the bare rules. Keys and touches never move the hopper:
+// P pauses, and Enter or the retry button plays the game again. When the game ends, or reaches `ticks` for a
+// game the env cut off at its step cap, its score, death and tick count go to window.__replayResult so the
+// script can check them against the env. Normal play is unchanged.
+const REP = window.__replay && typeof window.__replay === 'object' ? { ...window.__replay, m: 0, tick: 0 } : null;
+if (REP) window.__replayResult = null;
+const newSeed = () => REP ? REP.seed
+  : REC && REC.i < REC.list.length ? REC.list[REC.i].seed : Math.floor(Math.random() * 4294967296);
 const game = new Game({ seed: newSeed(), onEvent });
 let pose;             // how the hopper is drawn: turning, squashing, sinking...
 let camX, deathT, shake, eagle, particles = [], bellT, deadAt, time = 0;
@@ -686,13 +695,20 @@ function updatePlayerMesh(dt) {
 function update(dt) {
   const wasPlaying = state === 'play';   // step() can end the run; the death animation starts on the next frame
   // Skipped while paused. Once the hopper is dead, this only keeps the traffic moving.
-  const waiting = REC && game.status === 'ready';   // recorded games start at tick 0
-  if (dt > 0 && !waiting) {
+  const waiting = (REC || REP) && game.status === 'ready';   // recorded and replayed games start at tick 0
+  const capped = REP && REP.truncated && REP.tick >= REP.ticks;   // the env stopped this game at its step cap
+  if (dt > 0 && !waiting && !capped) {
     tickAcc += dt;
     while (tickAcc >= TICK) {
       const recording = REC && REC.cur && game.status === 'play';
+      const replaying = REP && game.status === 'play';
+      if (replaying) while (REP.m < REP.moves.length && REP.moves[REP.m][0] === REP.tick) game.move(REP.moves[REP.m++][1]);
       game.step(TICK); tickAcc -= TICK;
       if (recording) { REC.cur.tick++; if (game.status === 'over') finishRecord(); }
+      if (replaying) {
+        REP.tick++;
+        if (game.status === 'over' || (REP.truncated && REP.tick >= REP.ticks)) { finishReplay(); break; }
+      }
     }
   }
   syncRows(dt);
@@ -752,6 +768,7 @@ function startGame() {
   if (state === 'dead') resetGame();
   if (REC && !REC.cur && REC.i < REC.list.length && game.seed === REC.list[REC.i].seed)
     REC.cur = { eval_index: REC.list[REC.i].index, seed: game.seed, tick: 0, moves: [], started_at: Date.now() };
+  if (REP) { REP.m = 0; REP.tick = 0; window.__replayResult = null; }
   game.start();
   state = 'play'; show('menu', false); show('over', false); show('hud', true); cv.focus();
 }
@@ -780,6 +797,18 @@ function showRecStatus() {
     : 'All eval games recorded · not recording';
 }
 showRecStatus();
+function finishReplay() {
+  window.__replayResult = { score: game.maxRow, coins: game.coins, ticks: REP.tick,
+    death_cause: game.status === 'over' ? game.deathCause : 'timeout' };
+}
+if (REP) {
+  const el = document.createElement('div'); el.id = 'repStatus';
+  el.style.cssText = 'position:fixed;left:12px;bottom:10px;z-index:50;font:700 15px system-ui;color:#fff;' +
+    'background:rgba(30,90,200,.85);padding:6px 12px;border-radius:10px;pointer-events:none';
+  el.textContent = REP.label || `REPLAY · seed ${REP.seed}`;
+  document.body.appendChild(el);
+  setTimeout(startGame, 600);   // a moment on the opening view first
+}
 function togglePause() {
   if (state === 'play') { state = 'paused'; show('paused', true); }
   else if (state === 'paused') { state = 'play'; show('paused', false); last = performance.now(); }
@@ -854,6 +883,11 @@ addEventListener('keydown', e => {
   initAudio();
   if (k === 'm' || k === 'M') { save.muted = !save.muted; store(); return; }
   if (charsOpen) { if (k === 'Escape' || k === 'Enter') closeChars(); return; }
+  if (REP) {   // a replay: keys only pause it or play it again
+    if (state === 'play' || state === 'paused') { if (k === 'p' || k === 'P' || k === 'Escape' || k === ' ') togglePause(); }
+    else if (state === 'dead' && (k === ' ' || k === 'Enter')) startGame();
+    return;
+  }
   if (state === 'menu') {
     if (dir || k === ' ' || k === 'Enter') { startGame(); if (dir) press(dir); }
     else if (k === 'c' || k === 'C') openChars();
@@ -874,7 +908,7 @@ addEventListener('keydown', e => {
 let touch0 = null;
 cv.addEventListener('pointerdown', e => { cv.focus(); initAudio(); touch0 = { x: e.clientX, y: e.clientY }; });
 cv.addEventListener('pointerup', e => {
-  if (!touch0) return;
+  if (!touch0 || REP) return;
   const dx = e.clientX - touch0.x, dy = e.clientY - touch0.y; touch0 = null;
   let dir = 'up';
   if (Math.hypot(dx, dy) > 30) dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
@@ -905,6 +939,7 @@ function frame(now) {
   let dt = Math.min(0.05, raw); last = now;
   adaptQuality(raw);
   if (state === 'paused' || (charsOpen && state !== 'menu' && state !== 'dead')) dt = 0;
+  if (REP && REP.speed > 0) dt *= REP.speed;   // replays can play faster or slower; ticks stay exact
   time += dt;
   update(dt);
   renderer.render(scene, camera);

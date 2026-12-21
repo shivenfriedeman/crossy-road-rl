@@ -35,10 +35,12 @@ def run_episodes(env, policy: Policy, seeds) -> list[dict]:
     return episodes
 
 
-def run_episodes_batched(policy, seeds, env_kwargs: dict | None = None, browser=None) -> list[dict]:
+def run_episodes_batched(policy, seeds, env_kwargs: dict | None = None, browser=None,
+                         record_actions: bool = False) -> list[dict]:
     """One episode per seed, all played at once in one page. policy(obs_batch) -> actions, where
     obs_batch has one row per seed (rows of finished games are ignored). Same records as run_episodes;
-    an episode depends only on its seed and actions, so batching doesn't change results."""
+    an episode depends only on its seed and actions, so batching doesn't change results.
+    With record_actions, each record also lists the actions taken, so the game can be replayed."""
     from env.browser import RlPage
 
     seeds = [int(s) for s in seeds]
@@ -48,8 +50,12 @@ def run_episodes_batched(policy, seeds, env_kwargs: dict | None = None, browser=
         alive = np.ones(len(seeds), dtype=bool)
         returns = np.zeros(len(seeds))
         episodes: list[dict | None] = [None] * len(seeds)
+        taken: list[list[int]] = [[] for _ in seeds]
         while alive.any():
             actions = np.asarray(policy(obs)).reshape(-1)
+            if record_actions:
+                for i in np.flatnonzero(alive):
+                    taken[i].append(int(actions[i]))
             out = page.step([int(a) if alive[i] else None for i, a in enumerate(actions)])
             obs = out["obs"]
             returns += np.where(alive, out["reward"], 0)
@@ -58,6 +64,8 @@ def run_episodes_batched(policy, seeds, env_kwargs: dict | None = None, browser=
                 episodes[i] = {"seed": seeds[i], "score": info["score"], "death_cause": info["death_cause"],
                                "steps": info["steps"], "coins": info["coins"], "return": round(float(returns[i]), 6),
                                "hit_cap": bool(out["truncated"][i])}
+                if record_actions:
+                    episodes[i]["actions"] = taken[i]
                 alive[i] = False
         return episodes
     finally:
@@ -108,11 +116,13 @@ def load_human_runs(path: Path = HUMAN_RUNS) -> list[dict]:
 
 
 def replay_human_runs(runs: list[dict]) -> list[dict]:
-    """Replays recorded games on game.js (eval/replay_human.js); returns what the rules produced."""
+    """Replays recorded games on game.js (eval/replay_human.js); returns what the rules produced.
+    A run with "stop" is cut off after that many ticks, as the env does at its step cap."""
     if not runs:
         return []
+    keys = ("seed", "moves", "ticks", "stop")
     out = subprocess.run([shutil.which("node") or "node", str(ROOT / "eval" / "replay_human.js")],
-                         input=json.dumps([{"seed": r["seed"], "moves": r["moves"], "ticks": r["ticks"]} for r in runs]),
+                         input=json.dumps([{k: r[k] for k in keys if k in r} for r in runs]),
                          capture_output=True, text=True, check=True, timeout=300)
     return json.loads(out.stdout)
 
