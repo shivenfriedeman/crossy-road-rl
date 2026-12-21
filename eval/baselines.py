@@ -66,8 +66,7 @@ def main():
     summary = {"run_id": run_id, "kind": "baselines", "created": dt.datetime.now().isoformat(timespec="seconds"),
                **git_state(), "eval_seeds": {"first": seeds[0], "count": len(seeds)},
                "env_config": env_config, "baselines": results}
-    out = RESULTS / run_id
-    out.mkdir(parents=True, exist_ok=True)
+    out = RESULTS / run_id   # new_run_id created it
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
     print(f"run {run_id}  ({len(seeds)} eval seeds)")

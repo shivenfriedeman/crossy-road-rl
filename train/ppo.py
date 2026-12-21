@@ -151,8 +151,7 @@ def main():
 
     git = git_state()   # recorded now: the code the run trains with, even if commits happen meanwhile
     run_id = new_run_id(f"ppo-{cfg['name']}" + ("-smoke" if args.smoke else ""))
-    out = RESULTS / run_id
-    out.mkdir(parents=True)
+    out = RESULTS / run_id   # new_run_id created it
     env, model = build(cfg, tensorboard_log=str(out / "tb"))
     params = sum(p.numel() for p in model.policy.parameters())
     print(f"run {run_id}: {cfg['network']['type']} policy, {params:,} parameters, "

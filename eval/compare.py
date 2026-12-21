@@ -114,8 +114,7 @@ def main():
     run_id = new_run_id("compare")
     summary = {"run_id": run_id, "kind": "compare", "created": dt.datetime.now().isoformat(timespec="seconds"),
                **git_state(), "a_run": args.a, "b_run": args.b, **result, "verdict": verdict(result)}
-    out = RESULTS / run_id
-    out.mkdir(parents=True)
+    out = RESULTS / run_id   # new_run_id created it
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 
     for side in "ab":

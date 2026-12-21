@@ -5,6 +5,7 @@ import datetime as dt
 import json
 import shutil
 import subprocess
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Callable
@@ -85,9 +86,19 @@ def git_state() -> dict:
     return {"git_commit": commit, "git_dirty": dirty}
 
 
-def new_run_id(kind: str) -> str:
-    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    return f"{kind}-{stamp}-{git_state()['git_commit'][:7]}"
+def new_run_id(kind: str, results: Path = RESULTS) -> str:
+    """<kind>-<date>-<time>-<commit>, and creates results/<run_id>/. Taking the folder is atomic, so two runs
+    started in the same second never share one: the second waits for the next second."""
+    commit = git_state()["git_commit"][:7]
+    results.mkdir(parents=True, exist_ok=True)
+    while True:
+        now = dt.datetime.now()
+        run_id = f"{kind}-{now:%Y%m%d-%H%M%S}-{commit}"
+        try:
+            (results / run_id).mkdir()
+            return run_id
+        except FileExistsError:
+            time.sleep(1 - now.microsecond / 1e6 + 0.01)
 
 
 def load_human_runs(path: Path = HUMAN_RUNS) -> list[dict]:

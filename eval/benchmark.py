@@ -190,8 +190,7 @@ def main():
                "machine": host, "throttled": throttled, "policy": f"random, seed {POLICY_SEED}",
                "seconds_per_repeat": args.seconds, "repeats": args.repeats, "game_seconds_per_step": step_s,
                "env_only": rows, "training": training}
-    out = RESULTS / run_id
-    out.mkdir(parents=True)
+    out = RESULTS / run_id   # new_run_id created it
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(f"wrote {(out / 'summary.json').relative_to(RESULTS.parent)}")
 
