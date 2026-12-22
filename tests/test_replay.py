@@ -73,3 +73,33 @@ def test_eval_seeds_need_the_flag():
     out = subprocess.run([sys.executable, str(ROOT / "eval" / "replay.py"), "--run", "x", "--seed", str(2**31)],
                          capture_output=True, text=True)
     assert out.returncode != 0 and "--eval-seeds" in out.stderr
+
+
+def test_fast_forwarding_changes_nothing_but_speed(tmp_path):
+    [(ep, g)] = env_games(mostly_forward(2), [41])
+    [r] = replay_human_runs([g])
+    g["slow_from"] = max(0, r["ticks"] - 60)
+    [page] = render([g], "check", 1.0, tmp_path)
+    assert page == {"score": r["score"], "coins": r["coins"], "ticks": r["ticks"], "death_cause": r["death_cause"]}
+
+
+def test_closing_the_watch_window_stops_quietly(tmp_path, monkeypatch):
+    import eval.replay as replay
+    from env.browser import shared_playwright
+
+    class Chromium:   # a headless stand-in for the visible window, which "you" close before the game starts
+        def launch(self, headless, args):
+            browser = shared_playwright().chromium.launch(headless=True, args=args)
+            new_context = browser.new_context
+
+            def closing_context(**kw):
+                ctx = new_context(**kw)
+                ctx.add_init_script("setTimeout(() => console.log('close-me'), 300)")
+                ctx.on("page", lambda pg: pg.on("console", lambda m: m.text == "close-me" and pg.close()))
+                return ctx
+            browser.new_context = closing_context
+            return browser
+
+    monkeypatch.setattr(replay, "shared_playwright", lambda: type("PW", (), {"chromium": Chromium()})())
+    games = [g for _, g in env_games(mostly_forward(3), [51, 52])]
+    assert render(games, "watch", 1.0, tmp_path) == []

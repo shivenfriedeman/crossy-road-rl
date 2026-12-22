@@ -1,6 +1,6 @@
 """Watch an agent's games, or save them as videos, by replaying them in the real game page.
 
-    python eval/replay.py --run <ppo run id> --death drown --count 10 --watch
+    python eval/replay.py --run <ppo run id> --death drown --count 10 --watch --last 5
     python eval/replay.py --run <ppo run id> --seed 1073741824 --video
     python eval/replay.py --run <ppo run id> --eval-seeds --count 3 --video    # only to show reported games
 
@@ -11,7 +11,8 @@ that ended that way, and --count takes the first that many in seed order, never 
 Before a game is shown, it is checked twice: replayed on the bare rules (game.js in Node), then in
 index.html's replay mode, which reports what it played. Both must reproduce the env's score, coins, death
 and length, or the script stops. Without --watch or --video it only runs these checks (quickly, unseen).
-Games and videos go to results/replays/<run_id>/ (git-ignored).
+--last N fast-forwards each game until N seconds before its end, to see how it ended. Games and videos go
+to results/replays/<run_id>/ (git-ignored).
 
 Evaluation seeds are for reported scores only. Watching how the agent dies on them and then changing
 anything would be choosing with them, so they need --eval-seeds, which is meant for the demo video.
@@ -22,6 +23,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from playwright.sync_api import Error as PlaywrightError  # noqa: E402
 
 from env.browser import shared_playwright  # noqa: E402
 from env.seeds import EVAL_SEEDS, VALIDATION_SEEDS, is_eval_seed  # noqa: E402
@@ -84,7 +87,8 @@ def play(run_id: str, seeds: list[int], which: str = "best") -> tuple[dict, list
 
 def render(games: list[dict], mode: str, speed: float, out: Path) -> list[dict]:
     """Plays each game in index.html's replay mode and returns what the page reported. mode is 'check'
-    (unseen), 'watch' (a visible window) or 'video' (one .webm per game in out/)."""
+    (unseen), 'watch' (a visible window) or 'video' (one .webm per game in out/). Closing the window while
+    watching stops there: the games played so far are returned."""
     pw = shared_playwright()
     browser = pw.chromium.launch(headless=mode != "watch", args=GPU_ARGS)
     results = []
@@ -95,14 +99,21 @@ def render(games: list[dict], mode: str, speed: float, out: Path) -> list[dict]:
                 ctx_args.update(record_video_dir=str(out / "tmp-video"), record_video_size=VIDEO_SIZE)
             ctx = browser.new_context(**ctx_args)
             page = ctx.new_page()
-            page.add_init_script(f"window.__replay = {json.dumps({k: g[k] for k in ('seed', 'moves', 'ticks', 'truncated', 'label')} | {'speed': speed})};")
-            page.goto(GAME_PAGE.as_uri())
+            rep = {k: g[k] for k in ("seed", "moves", "ticks", "truncated", "label")}
+            rep |= {"speed": speed, "slowFrom": g.get("slow_from", 0)}
+            page.add_init_script(f"window.__replay = {json.dumps(rep)};")
             # Generous: a slow renderer runs the game slower than real time (each frame advances at most 0.05 s).
             timeout_ms = 60_000 + 20 * 1000 * g["ticks"] / 60 / speed
-            page.wait_for_function("() => window.__replayResult", timeout=timeout_ms)
-            results.append(page.evaluate("window.__replayResult"))
-            if mode != "check":
-                page.wait_for_timeout(DEATH_PAUSE_MS / speed)
+            try:
+                page.goto(GAME_PAGE.as_uri())
+                page.wait_for_function("() => window.__replayResult", timeout=timeout_ms)
+                results.append(page.evaluate("window.__replayResult"))
+                if mode != "check":
+                    page.wait_for_timeout(DEATH_PAUSE_MS / speed)
+            except PlaywrightError:
+                if mode == "watch" and (page.is_closed() or not browser.is_connected()):
+                    break   # the window was closed
+                raise
             video = page.video
             ctx.close()   # finishes writing the video
             if video:
@@ -110,7 +121,8 @@ def render(games: list[dict], mode: str, speed: float, out: Path) -> list[dict]:
                 Path(video.path()).replace(target)
                 g["video"] = str(target.relative_to(ROOT))
     finally:
-        browser.close()
+        if browser.is_connected():
+            browser.close()
         tmp = out / "tmp-video"
         if tmp.exists() and not any(tmp.iterdir()):
             tmp.rmdir()
@@ -129,6 +141,8 @@ def main():
     ap.add_argument("--watch", action="store_true", help="play them in a visible window")
     ap.add_argument("--video", action="store_true", help="save each as results/replays/<run>/seed-<seed>.webm")
     ap.add_argument("--speed", type=float, help="playback speed (default 1; 10 when only checking)")
+    ap.add_argument("--last", type=float, metavar="SECONDS",
+                    help="fast-forward each game until this many seconds of play before its end")
     args = ap.parse_args()
     if args.watch and args.video:
         ap.error("choose --watch or --video")
@@ -161,11 +175,17 @@ def main():
     if problems:
         raise SystemExit("the bare rules don't reproduce the env:\n  " + "\n  ".join(problems))
 
+    if args.last:
+        for g in games:   # the rules check gave the exact tick each game ends on
+            g["slow_from"] = max(0, g["rules_check"]["ticks"] - round(args.last * 60))
     out = RESULTS / "replays" / args.run
     out.mkdir(parents=True, exist_ok=True)
     mode = "watch" if args.watch else "video" if args.video else "check"
     speed = args.speed or (1.0 if mode != "check" else 10.0)
     seen = render(games, mode, speed, out)
+    if len(seen) < len(games):
+        print(f"window closed: stopped after {len(seen)} of {len(games)} games")
+        games = games[: len(seen)]
     for g, page in zip(games, seen):
         rules = g["rules_check"]
         want = {"score": rules["score"], "coins": rules["coins"], "ticks": rules["ticks"],

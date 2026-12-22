@@ -521,7 +521,7 @@ let tickAcc = TICK / 2;
 const REC = Array.isArray(window.__recordSeeds) ? { list: window.__recordSeeds, i: 0, cur: null } : null;
 if (REC) window.__records = [];
 // Replay mode, only when eval/replay.py opens this page and sets window.__replay = { seed, moves, ticks,
-// truncated, label, speed }. It plays one game from its seed, applying each move [tick, dir] just before
+// truncated, label, speed, slowFrom }. It plays one game from its seed, applying each move [tick, dir] just before
 // that tick, exactly as eval/replay_human.js does on the bare rules. Keys and touches never move the hopper:
 // P pauses, and Enter or the retry button plays the game again. When the game ends, or reaches `ticks` for a
 // game the env cut off at its step cap, its score, death and tick count go to window.__replayResult so the
@@ -939,7 +939,8 @@ function frame(now) {
   let dt = Math.min(0.05, raw); last = now;
   adaptQuality(raw);
   if (state === 'paused' || (charsOpen && state !== 'menu' && state !== 'dead')) dt = 0;
-  if (REP && REP.speed > 0) dt *= REP.speed;   // replays can play faster or slower; ticks stay exact
+  // Replays can play faster or slower, and fast-forward (x10) until tick slowFrom; ticks stay exact either way.
+  if (REP) dt *= REP.slowFrom > 0 && REP.tick < REP.slowFrom ? 10 : REP.speed > 0 ? REP.speed : 1;
   time += dt;
   update(dt);
   renderer.render(scene, camera);

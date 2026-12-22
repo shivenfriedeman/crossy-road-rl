@@ -105,7 +105,7 @@ Watch an agent play, or save its games as videos. The model plays validation see
 replay exactly, both on the bare rules and in the 3D page, before it is shown:
 
 ```bash
-python eval/replay.py --run <run> --death drown --count 10 --watch
+python eval/replay.py --run <run> --death drown --count 10 --watch --last 5   # skip to each game's last 5 s
 python eval/replay.py --run <run> --seed 1073741825 --video      # results/replays/<run>/seed-1073741825.webm
 ```
 
