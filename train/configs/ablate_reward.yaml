@@ -1,0 +1,18 @@
+# Reward ablation: grid_cnn_half.yaml with one reward term switched off at a time, over several training seeds.
+# Run it with train/ablate.py, or a single run with: train/ppo.py --config <this file> --variant no_idle --seed 2
+# The coin term isn't here because it is already 0 in every run.
+name: ablate-reward
+base: grid_cnn_half.yaml        # everything not listed under a variant comes from here
+seeds: [1, 2, 3]                # training seeds; each variant is trained once per seed
+
+# Validation means to time ("steps to target"), chosen before any ablation run. The human average (59.53) is
+# out of reach in 3M steps: ppo-grid-cnn-half-20261219-133736-fa4af98 first validated above 15 at 750k steps
+# and above 25 at 1.75M.
+score_targets: {score_15: 15, score_25: 25}
+
+variants:                       # the first one is the reference the others are compared with
+  full: {}
+  no_idle: {env: {reward: {idle: 0.0}}}
+  no_death: {env: {reward: {death: 0.0}}}
+  # The idle penalty stops when a new row is reached, so it still rewards moving forward a little.
+  no_progress: {env: {reward: {progress: 0.0}}}

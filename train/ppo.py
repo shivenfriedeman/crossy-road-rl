@@ -134,20 +134,41 @@ def merge(a, b):
     return out
 
 
+def load_config(path: Path, variant: str | None = None, seed: int | None = None, smoke: bool = False) -> dict:
+    """The full config of one run. A file with variants (an ablation) names a base config, and the chosen
+    variant's changes go on top of it; the result records which variant it is."""
+    cfg = yaml.safe_load(path.read_text())
+    if "variants" in cfg:
+        if variant not in cfg["variants"]:
+            raise ValueError(f"{path.name} needs a variant, one of: " + ", ".join(cfg["variants"]))
+        changes = cfg["variants"][variant]
+        out = merge(yaml.safe_load((path.parent / cfg["base"]).read_text()), changes)
+        out["seed"] = cfg["seeds"][0] if seed is None else seed
+        out["name"] = f"{cfg['name']}-{variant.replace('_', '-')}-s{out['seed']}"
+        out["score_targets"] = cfg["score_targets"]
+        out["ablation"] = {"experiment": cfg["name"], "variant": variant, "changes": changes}
+        cfg = out
+    elif variant is not None:
+        raise ValueError(f"{path.name} has no variants")
+    elif seed is not None:
+        cfg["seed"] = seed
+    return merge(cfg, SMOKE) if smoke else cfg
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True, type=Path)
     ap.add_argument("--smoke", action="store_true", help="50k steps, validating every 25k")
     ap.add_argument("--seed", type=int, help="override the config's seed")
+    ap.add_argument("--variant", help="which variant to train, for a config that has them (an ablation)")
     args = ap.parse_args()
 
-    cfg = yaml.safe_load(args.config.read_text())
-    if args.smoke:
-        cfg = merge(cfg, SMOKE)
-    if args.seed is not None:
-        cfg["seed"] = args.seed
+    try:
+        cfg = load_config(args.config, args.variant, args.seed, args.smoke)
+    except ValueError as e:
+        ap.error(str(e))
     hm = human_mean(cfg["human_baseline_run"])
-    targets = {"human_mean": hm, "twice_human_mean": 2 * hm}
+    targets = {"human_mean": hm, "twice_human_mean": 2 * hm, **cfg.get("score_targets", {})}
 
     git = git_state()   # recorded now: the code the run trains with, even if commits happen meanwhile
     run_id = new_run_id(f"ppo-{cfg['name']}" + ("-smoke" if args.smoke else ""))

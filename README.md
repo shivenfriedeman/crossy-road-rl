@@ -88,6 +88,13 @@ python train/ppo.py --config train/configs/grid_cnn_30m.yaml            # 30M st
 tensorboard --logdir results
 ```
 
+Train with each reward term switched off in turn, over three training seeds, and write the comparison:
+
+```bash
+python train/ablate.py --smoke    # 50k steps per variant, to check the setup
+python train/ablate.py            # 12 runs of 3M steps; run it again to resume if stopped
+```
+
 Measure the baselines and the speed:
 
 ```bash
