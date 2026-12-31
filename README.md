@@ -31,12 +31,32 @@ training or for choosing a model. My own games were played on the same seeds.
   zero (`compare-20261219-150220-22dbbba`).
 - **Float16 showed no sign of costing score** against float32 (interval −1.6 to +8.4), and isn't evidence of a gain
   (`compare-20261219-150222-22dbbba`).
-- Each PPO row is a single training run, so luck in training isn't measured.
+- Each PPO row above is a single training run, so luck in training isn't measured there.
 - No game reached the 2,000-step limit.
 
 Every number comes from `results/<run>/summary.json`, which records the config, git commit and every game's
 score. The intervals are computed from those per-game scores by
 `eval/compare.py`.
+
+### Reward ablation
+
+The float16 CNN trained for 3M steps with one reward term switched off, three training seeds each
+(`ablation-reward-20261225-145302-566713f`). Scores are the mean ± std of the three runs' evaluation means.
+
+| Reward | Score | Difference from full (95% interval) | Mean steps to validate at 15 | At 25 |
+|---|---|---|---|---|
+| Full | 30.11 ± 3.36 | – | 0.75M | 2.17M |
+| No idle penalty | 35.74 ± 3.27 | +5.6 (−1.9 to +13.2) | 0.83M | 2.33M |
+| No death penalty | 35.59 ± 2.17 | +5.5 (−1.4 to +12.3) | 0.75M | 1.58M |
+| No progress reward | 37.85 ± 5.77 | +7.7 (−4.1 to +19.6) | 2.00M | 2.33M |
+
+- **No term is shown to matter for the final score.** Every interval includes zero, and all three ablated rewards
+  averaged higher than the full one. With three runs each, the intervals are wide.
+- **Without the progress reward, learning starts more slowly:** those runs took 1.5M to 2.25M steps to validate at 15,
+  against 0.75M for every full-reward run. The idle penalty still favors new rows, because reaching one
+  resets it, which is probably how these runs learn at all.
+- **Early on, some no-progress agents just stood still.** The camera only starts moving after the first hop, so an agent that
+  never hops is safe. With seed 2, 94% of validation games hit the step limit at 250k steps; by 3M none did.
 
 ### Speed
 
@@ -144,7 +164,7 @@ Run names end in the git commit they ran from. The history has since been rewrit
 ## Next
 
 - Watch how the best agent still dies (mostly cars, then water) with the replay tool
-- Reward ablations: remove each reward term and measure the effect
+- Follow up the reward ablation: remove progress and idle together, and add training seeds
 - Learning from pixels instead of the grid
 - A demo video
 

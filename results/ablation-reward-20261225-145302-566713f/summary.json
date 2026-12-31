@@ -1,0 +1,275 @@
+{
+  "run_id": "ablation-reward-20261225-145302-566713f",
+  "kind": "ablation",
+  "smoke": false,
+  "created": "2026-12-25T14:53:02",
+  "git_commit": "566713f3f5c39c56a38fae465dc32d3238ef9a3c",
+  "git_dirty": false,
+  "experiment": "ablate-reward",
+  "reference": "full",
+  "training_seeds": [
+    1,
+    2,
+    3
+  ],
+  "runs_git_commits": [
+    "566713f3f5c39c56a38fae465dc32d3238ef9a3c"
+  ],
+  "any_run_git_dirty": false,
+  "variants": {
+    "full": {
+      "changes": {},
+      "run_ids": [
+        "ppo-ablate-reward-full-s1-20261225-115241-566713f",
+        "ppo-ablate-reward-full-s2-20261225-125613-566713f",
+        "ppo-ablate-reward-full-s3-20261225-135322-566713f"
+      ],
+      "training_seeds": [
+        1,
+        2,
+        3
+      ],
+      "score_per_run": [
+        33.59,
+        26.89,
+        29.85
+      ],
+      "score_mean": 30.11,
+      "score_std_across_runs": 3.3576,
+      "cap_rate": 0.0,
+      "death_causes": {
+        "drown": 112,
+        "squash": 98,
+        "eagle": 70,
+        "train": 20
+      },
+      "steps_to_target": {
+        "score_15": {
+          "score": 15,
+          "per_run": [
+            750016,
+            750016,
+            750016
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 750016
+        },
+        "score_25": {
+          "score": 25,
+          "per_run": [
+            1750016,
+            2250016,
+            2500000
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 2166677
+        }
+      },
+      "minus_full": null
+    },
+    "no_idle": {
+      "changes": {
+        "env": {
+          "reward": {
+            "idle": 0.0
+          }
+        }
+      },
+      "run_ids": [
+        "ppo-ablate-reward-no-idle-s1-20261225-120741-566713f",
+        "ppo-ablate-reward-no-idle-s2-20261225-131009-566713f",
+        "ppo-ablate-reward-no-idle-s3-20261225-140803-566713f"
+      ],
+      "training_seeds": [
+        1,
+        2,
+        3
+      ],
+      "score_per_run": [
+        36.59,
+        38.5,
+        32.12
+      ],
+      "score_mean": 35.7367,
+      "score_std_across_runs": 3.2745,
+      "cap_rate": 0.0,
+      "death_causes": {
+        "drown": 116,
+        "squash": 107,
+        "eagle": 65,
+        "train": 12
+      },
+      "steps_to_target": {
+        "score_15": {
+          "score": 15,
+          "per_run": [
+            1000000,
+            750016,
+            750016
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 833344
+        },
+        "score_25": {
+          "score": 25,
+          "per_run": [
+            2500000,
+            2250016,
+            2250016
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 2333344
+        }
+      },
+      "minus_full": {
+        "mean": 5.6267,
+        "ci95": [
+          -1.8931,
+          13.1464
+        ],
+        "ci95_includes_zero": true
+      }
+    },
+    "no_death": {
+      "changes": {
+        "env": {
+          "reward": {
+            "death": 0.0
+          }
+        }
+      },
+      "run_ids": [
+        "ppo-ablate-reward-no-death-s1-20261225-122155-566713f",
+        "ppo-ablate-reward-no-death-s2-20261225-132431-566713f",
+        "ppo-ablate-reward-no-death-s3-20261225-142247-566713f"
+      ],
+      "training_seeds": [
+        1,
+        2,
+        3
+      ],
+      "score_per_run": [
+        34.94,
+        38.01,
+        33.82
+      ],
+      "score_mean": 35.59,
+      "score_std_across_runs": 2.1693,
+      "cap_rate": 0.0,
+      "death_causes": {
+        "squash": 112,
+        "drown": 104,
+        "eagle": 68,
+        "train": 14,
+        "drift": 2
+      },
+      "steps_to_target": {
+        "score_15": {
+          "score": 15,
+          "per_run": [
+            750016,
+            750016,
+            750016
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 750016
+        },
+        "score_25": {
+          "score": 25,
+          "per_run": [
+            1500000,
+            2000000,
+            1250016
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 1583339
+        }
+      },
+      "minus_full": {
+        "mean": 5.48,
+        "ci95": [
+          -1.378,
+          12.338
+        ],
+        "ci95_includes_zero": true
+      }
+    },
+    "no_progress": {
+      "changes": {
+        "env": {
+          "reward": {
+            "progress": 0.0
+          }
+        }
+      },
+      "run_ids": [
+        "ppo-ablate-reward-no-progress-s1-20261225-123826-566713f",
+        "ppo-ablate-reward-no-progress-s2-20261225-133820-566713f",
+        "ppo-ablate-reward-no-progress-s3-20261225-143725-566713f"
+      ],
+      "training_seeds": [
+        1,
+        2,
+        3
+      ],
+      "score_per_run": [
+        36.72,
+        32.73,
+        44.1
+      ],
+      "score_mean": 37.85,
+      "score_std_across_runs": 5.7686,
+      "cap_rate": 0.0,
+      "death_causes": {
+        "squash": 127,
+        "drown": 111,
+        "eagle": 51,
+        "train": 10,
+        "drift": 1
+      },
+      "steps_to_target": {
+        "score_15": {
+          "score": 15,
+          "per_run": [
+            2250016,
+            2250016,
+            1500000
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 2000011
+        },
+        "score_25": {
+          "score": 25,
+          "per_run": [
+            2500000,
+            2500000,
+            2000000
+          ],
+          "reached": 3,
+          "runs": 3,
+          "mean": 2333333
+        }
+      },
+      "minus_full": {
+        "mean": 7.74,
+        "ci95": [
+          -4.0715,
+          19.5515
+        ],
+        "ci95_includes_zero": true
+      }
+    }
+  },
+  "method": {
+    "score": "each run's mean over the evaluation seeds",
+    "interval": "95% Welch t interval over training runs",
+    "steps_to_target": "env steps at the first validation with a mean at or above the score"
+  }
+}
